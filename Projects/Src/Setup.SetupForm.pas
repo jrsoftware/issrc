@@ -440,9 +440,10 @@ begin
   if WM_QueryCancelAutoPlay <> 0 then
     AddToWindowMessageFilterEx(Handle, WM_QueryCancelAutoPlay);
 
-  { SetDarkTitleBar requires Handle to be allocated, which is why we
-    we call it after calling inherited. }
-  if (TStyleManager.FormBorderStyle = fbsSystemStyle) or not (seBorder in StyleElements) then
+  const WantStyledBorder = (TStyleManager.FormBorderStyle <> fbsSystemStyle) and (seBorder in StyleElements);
+
+  { SetDarkTitleBar requires Handle to be allocated, which is why we call it after calling inherited. }
+  if not WantStyledBorder then
     SetDarkTitleBar(Self, IsDarkInstallMode);
 
   { We don't use the Scaled property for scaling and this means the CurrentPPI property will not be
@@ -464,6 +465,17 @@ begin
     -TWizardForm.AddPage
     To debug/detect scaling add a breakpoint in Vcl.Controls' TWinControl.ChangeScale and set project
     option Building->Delphi Compiler->Compiling->Debugging->Use debug .dcus. }
+
+  { A new window still has the client size as with an unstyled border, because
+    TFormStyleHook.WMNCCalcSize doesn't handle the WM_NCCALCSIZE sent on creation. VCL corrects this
+    when the form is shown, see TFormStyleHook.WMShowWindow, which calls UpdateForm to change the
+    size by 1 pixel and back. We size the form and anchor its controls before that. So we correct it
+    here: SWP_FRAMECHANGED sends a WM_NCCALCSIZE that TFormStyleHook.WMNCCalcSize does handle,
+    without a size change. Requires CurrentPPI to be set, because TFormStyleHook.GetBorderSize will
+    be called, which uses it. }
+  if WantStyledBorder and IsCustomStyleActive then
+    SetWindowPos(Handle, 0, 0, 0, 0, 0, SWP_FRAMECHANGED or SWP_NOACTIVATE or SWP_NOMOVE or
+      SWP_NOSIZE or SWP_NOZORDER);
 end;
 
 function TSetupForm.ShouldSizeX: Boolean;
