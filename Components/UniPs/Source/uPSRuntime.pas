@@ -5106,11 +5106,16 @@ begin
             Cmd := PSGetUInt(var1, var1type);
             if Cmd >= Cardinal(TPSTypeRec_Set(var2Type).aBitSize) then
             begin
-              cmd_Err(erOutofRecordRange);
-              Result := False;
-              Exit;
-            end;
-            Set_membership(Cmd, var2, b);
+              { The compiler allows a WideChar with a set of AnsiChar }
+              if var1Type.BaseType <> btWideChar then
+              begin
+                cmd_Err(erOutofRecordRange);
+                Result := False;
+                Exit;
+              end;
+              b := False;
+            end else
+              Set_membership(Cmd, var2, b);
             SetBoolean(b, Result);
           end else
           begin
@@ -9045,7 +9050,7 @@ begin
         Stack.SetInt(-1,length(tbtstring(arr.Dta^)));
         Result:=true;
       end;
-    btChar:
+    btChar, btWideChar:
       begin
         Stack.SetInt(-1, 1);
         Result:=true;

@@ -5548,7 +5548,7 @@ function TPSPascalCompiler.ProcessSub(BlockInfo: TPSBlockInfo): Boolean;
     begin
       Result := True;
     end else
-    if (pf.BaseType = btString) or (pf.BaseType = btPChar) then
+    if IsStringType(pf.BaseType) or (pf.BaseType = btPChar) then
     begin
       if not PreWriteOutRec(iVar, nil) then
       begin
@@ -8084,7 +8084,7 @@ function TPSPascalCompiler.ProcessSub(BlockInfo: TPSBlockInfo): Boolean;
             pp := t2
           else
             pp := t1;
-          if (pp.BaseType = btPchar) or (pp.BaseType = btString) or (pp.BaseType = btClass) or (pp.BaseType =btInterface) or (pp.BaseType = btProcPtr) then
+          if (pp.BaseType = btPchar) or IsStringType(pp.BaseType) or (pp.BaseType = btClass) or (pp.BaseType =btInterface) or (pp.BaseType = btProcPtr) then
             Result := AT2UT(FDefaultBoolType)
           else
             Result := nil;
@@ -8381,7 +8381,8 @@ function TPSPascalCompiler.ProcessSub(BlockInfo: TPSBlockInfo): Boolean;
             if (t2.Name = 'TVARIANTARRAY')  then
               Result := FDefaultBoolType
             else
-            if (t2.BaseType = btSet) and (TPSSetType(t2).SetType = t1) then
+            if (t2.BaseType = btSet) and ((TPSSetType(t2).SetType = t1) or
+              ((TPSSetType(t2).SetType.BaseType = btChar) and (t1.BaseType = btWideChar))) then
               Result := FDefaultBoolType
             else
               Result := nil;
@@ -9102,6 +9103,34 @@ begin
     Result := true;
   end;
 
+  function GetCallResultType(ProcCall: TPSValueProc): TPSType;
+  var
+    l: Longint;
+    Tmp: TPSParameter;
+  begin
+    Result := ProcCall.ResultType;
+    if Result <> FAnyString then
+      exit;
+    for l := ProcCall.Parameters.Count - 1 downto 0 do
+    begin
+      Tmp := ProcCall.Parameters[l];
+      if (Tmp.ParamMode <> pmOut) and (Tmp.ExpectedType = FAnyString) then
+      begin
+        Result := GetTypeNo(BlockInfo, tmp.Val);
+        Break;
+      end;
+    end;
+  end;
+
+  procedure ResolveAnyStringResultType(ProcCall: TPSValueProc);
+  var
+    ArgumentType: TPSType;
+  begin
+    ArgumentType := GetCallResultType(ProcCall);
+    if (ArgumentType <> nil) and IsStringType(ArgumentType.BaseType) then
+      ProcCall.ResultType := ArgumentType;
+  end;
+
   function ReadProcParameters(ProcNo: Cardinal; FSelf: TPSValue): TPSValue;
   var
     Decl: TPSParametersDecl;
@@ -9139,6 +9168,7 @@ begin
       Result := nil;
       exit;
     end;
+    ResolveAnyStringResultType(TPSValueProc(Result));
     if FSelf <> nil then
     begin
       with TPSValueProcNo(Result).Parameters[0] do
@@ -9263,6 +9293,7 @@ begin
       Result := nil;
       exit;
     end;
+    ResolveAnyStringResultType(TPSValueProc(Result));
   end;
 
 
@@ -9410,19 +9441,7 @@ begin
     end;
 
   begin
-    Res := ProcCall.ResultType;
-    if ProcCall.ResultType = FAnyString then
-    begin
-      for l := ProcCall.Parameters.Count - 1 downto 0 do
-      begin
-        Tmp := ProcCall.Parameters[l];
-        if (Tmp.ParamMode <> pmOut) and (Tmp.ExpectedType = FAnyString) then
-        begin
-          Res := GetTypeNo(BlockInfo, tmp.Val);
-          Break;
-        end;
-      end;
-    end;
+    Res := GetCallResultType(ProcCall);
     Result := False;
     if (res = nil) and (ResultRegister <> nil) then
     begin
