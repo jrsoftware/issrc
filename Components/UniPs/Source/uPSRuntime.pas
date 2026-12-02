@@ -8642,7 +8642,9 @@ begin
     1: Stack.SetInt(-1, StrToInt(Stack.GetAnsiString(-2))); // strtoint
     2: Stack.SetInt(-1, StrToIntDef(Stack.GetAnsiString(-2), Stack.GetInt(-3))); // strtointdef
     3:
-      if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString then
+      if (Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString) or
+        ((Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideChar) and
+        (Stack.GetItem(Stack.Count -3)^.FType.BaseType in [btUnicodeString, btWideString, btWideChar])) then
         Stack.SetInt(-1, Pos(Stack.GetUnicodeString(-2), Stack.GetUnicodeString(-3)))// pos
       else
       if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
