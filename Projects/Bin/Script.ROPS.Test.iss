@@ -3321,6 +3321,11 @@ begin
   CheckEqualsInt64(2, Pos(VChar, VWideString));
   OtherChar := ArmenianCapitalBen;
   CheckEqualsInt64(0, Pos(VChar, OtherChar));
+
+  { Pos with an AnsiChar SubStr. An AnsiString has a '?' for the Armenian
+    letter. }
+  VAnsiChar := '?';
+  CheckEqualsInt64(2, Pos(VAnsiChar, Other + '?'));
 end;
 
 type
