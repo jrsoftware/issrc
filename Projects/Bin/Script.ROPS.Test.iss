@@ -3343,6 +3343,9 @@ begin
   { Function with an AnyString result }
   CheckEqualsString(S, Trim(V));
 
+  { Result used as the argument of another call }
+  CheckEqualsString(S, Trim(Trim(V)));
+
   { Pos with a Variant SubStr }
   CheckEqualsInt64(2, Pos(V, Other + S));
 
