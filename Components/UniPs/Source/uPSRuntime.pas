@@ -8652,6 +8652,11 @@ begin
     1: Stack.SetInt(-1, StrToInt(Stack.GetAnsiString(-2))); // strtoint
     2: Stack.SetInt(-1, StrToIntDef(Stack.GetAnsiString(-2), Stack.GetInt(-3))); // strtointdef
     3:
+      { In an AnsiString S, a character can take more than one byte, such as in
+        Japanese text. A UnicodeString or WideString SubStr gives a position in
+        characters, and any other SubStr a position in bytes. That is same as in
+        Delphi, except for a Char SubStr. In that case Delphi issues a warning, and
+        we just do what's right, and backward compatible. }
       if (Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString) or
         ((Stack.GetItem(Stack.Count -2)^.FType.BaseType <> btWideString) and
         ((Stack.GetItem(Stack.Count -3)^.FType.BaseType in [btWideString, btWideChar]) or
