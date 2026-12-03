@@ -3328,6 +3328,42 @@ begin
   CheckEqualsInt64(2, Pos(VAnsiChar, Other + '?'));
 end;
 
+procedure Test_AnyStringFunctionsVariantArgument;
+var
+  S, Other: String;
+  VChar: Char;
+  V: Variant;
+begin
+  { Tests that an AnyString function takes a Variant argument holding a
+    String as a String. As an AnsiString, it loses the Armenian letters. }
+  S := ArmenianCapitalAyb;
+  Other := ArmenianCapitalBen;
+  V := S;
+
+  { Function with an AnyString result }
+  CheckEqualsString(S, Trim(V));
+
+  { Pos with a Variant SubStr }
+  CheckEqualsInt64(2, Pos(V, Other + S));
+
+  { Pos with a Variant S. An AnsiString has a '?' for the Armenian letter. }
+  VChar := '?';
+  V := Other + '?';
+  CheckEqualsInt64(2, Pos(VChar, V));
+end;
+
+procedure Test_PosAnsiStringSubStr;
+var
+  S: String;
+  VAnsiString: AnsiString;
+begin
+  { Tests that Pos with an AnsiString SubStr searches a String S as a String.
+    As an AnsiString, S has a '?' for the Armenian letter. }
+  VAnsiString := '?';
+  S := ArmenianCapitalBen + '?';
+  CheckEqualsInt64(2, Pos(VAnsiString, S));
+end;
+
 type
   TAnsiCharSet = set of AnsiChar;
 
@@ -3730,6 +3766,8 @@ begin
   Test_AnyStringFunctionsResultType;
   Test_AnyStringFunctionsResultUse;
   Test_AnyStringFunctionsCharArgument;
+  Test_AnyStringFunctionsVariantArgument;
+  Test_PosAnsiStringSubStr;
   Test_WideCharInAnsiCharSet;
   Test_DefProcCustomExceptions;
   Test_CompilerWorkaroundFunctions;

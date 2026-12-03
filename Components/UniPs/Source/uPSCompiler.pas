@@ -1349,8 +1349,12 @@ type
     FSelfPtr: TPSValue;
     FParameters: TPSParameters;
     FResultType: TPSType;
+    FCallResultType: TPSType;
   public
     property ResultType: TPSType read FResultType write FResultType;
+
+    { The type that the proc returns its result as, if other than ResultType }
+    property CallResultType: TPSType read FCallResultType write FCallResultType;
 
     property SelfPtr: TPSValue read FSelfPtr write FSelfPtr;
 
@@ -9126,6 +9130,11 @@ begin
   var
     Tmp: TPSParameter;
   begin
+    if ProcCall.CallResultType <> nil then
+    begin
+      Result := ProcCall.CallResultType;
+      exit;
+    end;
     Tmp := FindAnyStringResultParameter(ProcCall);
     if Tmp <> nil then
       Result := GetTypeNo(BlockInfo, tmp.Val)
@@ -9152,6 +9161,14 @@ begin
     begin
       Tmp.ExpectedType := ArgumentType;
       ProcCall.ResultType := ArgumentType;
+    end else
+    if ArgumentType.BaseType = btVariant then
+    begin
+      { The proc chooses the string type of its result at run time. As in
+        Delphi, the call itself is a String. }
+      Tmp.ExpectedType := ArgumentType;
+      ProcCall.CallResultType := ArgumentType;
+      ProcCall.ResultType := FindBaseType(btUnicodeString);
     end;
   end;
 

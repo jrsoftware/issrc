@@ -8623,6 +8623,16 @@ begin
   end;
 end;
 
+{ Tells whether a function with an AnyString parameter takes the argument as
+  a UnicodeString. It takes a Variant as one, as Delphi does, except a Variant
+  holding an AnsiString, for backward compatibility. }
+function IsUnicodeStringArgument(Argument: PPSVariant): Boolean;
+begin
+  Result := (Argument.FType.BaseType = btUnicodeString) or
+    ((Argument.FType.BaseType = btVariant) and
+    (TVarData(PPSVariantVariant(Argument).Data).VType <> varString));
+end;
+
 function DefProc(Caller: TPSExec; p: TPSExternalProcRec; Global, Stack: TPSStack): Boolean;
 var
   temp: TPSVariantIFC;
@@ -8643,8 +8653,9 @@ begin
     2: Stack.SetInt(-1, StrToIntDef(Stack.GetAnsiString(-2), Stack.GetInt(-3))); // strtointdef
     3:
       if (Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString) or
-        ((Stack.GetItem(Stack.Count -2)^.FType.BaseType in [btChar, btWideChar]) and
-        (Stack.GetItem(Stack.Count -3)^.FType.BaseType in [btUnicodeString, btWideString, btWideChar])) then
+        ((Stack.GetItem(Stack.Count -2)^.FType.BaseType <> btWideString) and
+        ((Stack.GetItem(Stack.Count -3)^.FType.BaseType in [btWideString, btWideChar]) or
+        IsUnicodeStringArgument(Stack.GetItem(Stack.Count -3)))) then
         Stack.SetInt(-1, Pos(Stack.GetUnicodeString(-2), Stack.GetUnicodeString(-3)))// pos
       else
       if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
@@ -8655,7 +8666,7 @@ begin
       if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
         Stack.SetWideString(-1, Copy(Stack.GetWideString(-2), Stack.GetInt(-3), Stack.GetInt(-4))) // copy
       else
-      if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString then
+      if IsUnicodeStringArgument(Stack.GetItem(Stack.Count -2)) then
         Stack.SetUnicodeString(-1, Copy(Stack.GetUnicodeString(-2), Stack.GetInt(-3), Stack.GetInt(-4))) // copy
       else
         Stack.SetAnsiString(-1, Copy(Stack.GetAnsiString(-2), Stack.GetInt(-3), Stack.GetInt(-4))); // copy
@@ -8772,7 +8783,7 @@ begin
         end;
       end;
     10:
-      if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString then
+      if IsUnicodeStringArgument(Stack.GetItem(Stack.Count -2)) then
         Stack.SetUnicodeString(-1, UpperCase(Stack.GetUnicodeString(-2))) // Uppercase
       else
       if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
@@ -8780,7 +8791,7 @@ begin
       else
         Stack.SetAnsiString(-1, FastUppercase(Stack.GetAnsiString(-2))); // Uppercase
     11:
-      if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString then
+      if IsUnicodeStringArgument(Stack.GetItem(Stack.Count -2)) then
         Stack.SetUnicodeString(-1, LowerCase(Stack.GetUnicodeString(-2))) // Uppercase
       else
       if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
@@ -8788,7 +8799,7 @@ begin
       else
         Stack.SetAnsiString(-1, FastLowercase(Stack.GetAnsiString(-2)));// LowerCase
     12:
-      if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString then
+      if IsUnicodeStringArgument(Stack.GetItem(Stack.Count -2)) then
         Stack.SetUnicodeString(-1, SysUtils.Trim(Stack.GetUnicodestring(-2))) // Trim
       else if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
         Stack.SetWideString(-1, SysUtils.Trim(Stack.GetWideString(-2))) // Trim
@@ -8816,7 +8827,7 @@ begin
     23: Stack.SetReal(-1, StrToFloat(Stack.GetAnsiString(-2))); // StrToFloat
     24: Stack.SetAnsiString(-1, FloatToStr(Stack.GetReal(-2)));// FloatToStr
     25:
-    if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString then
+    if IsUnicodeStringArgument(Stack.GetItem(Stack.Count -2)) then
       Stack.SetUnicodeString(-1, upadL(Stack.GetUnicodeString(-2), Stack.GetInt(-3))) //  PadL
     else
     if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
@@ -8824,7 +8835,7 @@ begin
     else
       Stack.SetAnsiString(-1, PadL(Stack.GetAnsiString(-2), Stack.GetInt(-3))); //  PadL
     26:
-    if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString then
+    if IsUnicodeStringArgument(Stack.GetItem(Stack.Count -2)) then
       Stack.SetUnicodeString(-1, uPadR(Stack.GetUnicodeString(-2), Stack.GetInt(-3))) // PadR
     else
     if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
@@ -8832,7 +8843,7 @@ begin
     else
       Stack.SetAnsiString(-1, PadR(Stack.GetAnsiString(-2), Stack.GetInt(-3))); // PadR
     27:
-    if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString then
+    if IsUnicodeStringArgument(Stack.GetItem(Stack.Count -2)) then
       Stack.SetUnicodeString(-1, uPadZ(Stack.GetUnicodeString(-2), Stack.GetInt(-3)))// PadZ
     else
     if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
