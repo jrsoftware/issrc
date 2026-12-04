@@ -927,7 +927,7 @@ CurUninstallStepChanged(usUninstall)</tt></p></remarks>
       </function>
       <function>
         <name>Copy</name>
-        <prototype>function Copy(S: AnyString; Index, Count: Integer): String;</prototype>
+        <prototype>function Copy(S: AnyString; Index, Count: Integer): AnyString;</prototype>
         <description><p>Returns a string containing <tt>Count</tt> characters starting at <tt>S</tt>[<tt>Index</tt>].<br />If <tt>Index</tt> is larger than the length of <tt>S</tt>, <tt>Copy</tt> returns an empty string.<br />If <tt>Count</tt> specifies more characters than are available, only the characters from <tt>S</tt>[<tt>Index</tt>] to the end of <tt>S</tt> are returned.</p></description>
       </function>
       <function>
@@ -937,12 +937,12 @@ CurUninstallStepChanged(usUninstall)</tt></p></remarks>
       </function>
       <function>
         <name>LowerCase</name>
-        <prototype>function LowerCase(S: AnyString): String;</prototype>
+        <prototype>function LowerCase(const S: AnyString): AnyString;</prototype>
         <description><p>Returns a copy of the string <tt>S</tt>, but with all 7-bit ASCII characters between <tt>'A'</tt> and <tt>'Z'</tt> converted to lowercase. To convert 8-bit international characters, use <isxfunc>AnsiLowerCase</isxfunc> instead.</p></description>
       </function>
       <function>
         <name>UpperCase</name>
-        <prototype>function UpperCase(S: AnyString): String;</prototype>
+        <prototype>function UpperCase(const S: AnyString): AnyString;</prototype>
         <description><p>Returns a copy of the string <tt>S</tt>, but with all 7-bit ASCII characters between <tt>'a'</tt> and <tt>'z'</tt> converted to uppercase. To convert 8-bit international characters, use <isxfunc>AnsiUpperCase</isxfunc> instead.</p></description>
       </function>
       <function>
