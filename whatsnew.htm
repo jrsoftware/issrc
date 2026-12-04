@@ -187,7 +187,7 @@ For conditions of distribution and use, see <tt><a href="files/is/license.txt">L
     </li>
     <li>Support function <tt>Pos</tt>:
     <ul>
-      <li><i>Fix:</i> On a Chinese, Japanese, or Korean system, it could return a wrong result when searching text in that language for a single character, for an <tt>AnsiString</tt>, or for a string written with character codes, such as with <tt>Pos('=', Line)</tt> or <tt>Pos(#13#10, S)</tt>.</li>
+      <li><i>Fix:</i> On a Chinese, Japanese, or Korean system, it could return a wrong result when searching text in that language for a single character, for an <tt>AnsiString</tt>, or for a string written with character codes, such as with <tt>Pos('=', Line)</tt> or <tt>Pos(#13#10, S)</tt>. On any system, it could also find a match that isn't there when the text contained non-ANSI characters, such as with <tt>Pos('?', S)</tt>.</li>
       <li><i>Fix:</i> When called with a <tt>Variant</tt>, it could return a wrong result.</li>
     </ul>
     </li>
