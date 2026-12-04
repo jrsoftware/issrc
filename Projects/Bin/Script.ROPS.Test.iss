@@ -3203,6 +3203,7 @@ const
   { No ANSI code page contains these Armenian letters or maps them to a similar letter }
   ArmenianCapitalAyb = #1329;
   ArmenianCapitalBen = #1330;
+  ArmenianSmallAyb = #1377;
   { A double-byte character in code pages 932, 936, 949, and 950 }
   CJKIdeograph = #20013;
 
@@ -3365,6 +3366,14 @@ begin
   VAnsiString := '?';
   S := ArmenianCapitalBen + '?';
   CheckEqualsInt64(2, Pos(VAnsiString, S));
+end;
+
+procedure Test_AnsiUpperCaseAndAnsiLowerCase;
+begin
+  { Tests that AnsiUpperCase and AnsiLowerCase convert a letter outside the
+    ANSI code page }
+  CheckEqualsString(ArmenianCapitalAyb, AnsiUpperCase(ArmenianSmallAyb));
+  CheckEqualsString(ArmenianSmallAyb, AnsiLowerCase(ArmenianCapitalAyb));
 end;
 
 type
@@ -3771,6 +3780,7 @@ begin
   Test_AnyStringFunctionsCharArgument;
   Test_AnyStringFunctionsVariantArgument;
   Test_PosAnsiStringSubStr;
+  Test_AnsiUpperCaseAndAnsiLowerCase;
   Test_WideCharInAnsiCharSet;
   Test_DefProcCustomExceptions;
   Test_CompilerWorkaroundFunctions;

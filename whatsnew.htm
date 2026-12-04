@@ -191,6 +191,7 @@ For conditions of distribution and use, see <tt><a href="files/is/license.txt">L
       <li><i>Fix:</i> When called with a <tt>Variant</tt>, it could return a wrong result.</li>
     </ul>
     </li>
+    <li><i>Fix:</i> Support functions <tt>AnsiUpperCase</tt> and <tt>AnsiLowerCase</tt> turned non-ANSI characters into question marks, and removed diacritics from some characters.</li>
     <li><i>Documentation fix:</i> The <a href="https://jrsoftware.org/inno-setup/documentation/?topic=isxfunc_taskdialogmsgbox">documentation</a> of support function <tt>TaskDialogMsgBox</tt> and the <tt><a href="https://raw.githubusercontent.com/jrsoftware/issrc/refs/heads/main/Examples/CodeClasses.iss">CodeClasses.iss</a></tt> example script used <tt>#13#10</tt> to separate a button label from its button note, but the <tt>#13</tt> adds an empty line to the button label. The documentation and the example script have now been corrected to use <tt>#10</tt>. If your script passes button labels with <tt>#13#10</tt> to <tt>TaskDialogMsgBox</tt> or <tt>SuppressibleTaskDialogMsgBox</tt>, replace it with <tt>#10</tt>.</li>
   </ul>
   </li>

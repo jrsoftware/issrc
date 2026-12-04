@@ -947,12 +947,12 @@ CurUninstallStepChanged(usUninstall)</tt></p></remarks>
       </function>
       <function>
         <name>AnsiLowerCase</name>
-        <prototype>function AnsiLowerCase(S: AnyString): String;</prototype>
+        <prototype>function AnsiLowerCase(S: String): String;</prototype>
         <description><p>Returns a string that is a copy of the given string converted to lowercase. The conversion uses the current Windows locale. This function supports multi-byte character sets (MBCS).</p></description>
       </function>
       <function>
         <name>AnsiUpperCase</name>
-        <prototype>function AnsiUpperCase(S: AnyString): String;</prototype>
+        <prototype>function AnsiUpperCase(S: String): String;</prototype>
         <description><p>Returns a string that is a copy of the given string converted to uppercase. The conversion uses the current Windows locale. This function supports multi-byte character sets (MBCS).</p></description>
       </function>
       <function>
