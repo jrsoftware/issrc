@@ -179,11 +179,6 @@ var
 
   { ROPSUndocumentedScriptFuncTable: TScriptTable =
   [
-    'function StrGet(var S: String; I: Integer): Char;',
-    'function StrGet2(S: String; I: Integer): Char;',
-    'procedure StrSet(C: Char; I: Integer; var S: String);',
-    'function WStrGet(var S: AnyString; I: Integer): WideChar;',
-    'procedure WStrSet(C: AnyString; I: Integer; var S: AnyString);',
     'function Sin(E: Extended): Extended;',
     'function Cos(E: Extended): Extended;',
     'function Sqrt(E: Extended): Extended;',

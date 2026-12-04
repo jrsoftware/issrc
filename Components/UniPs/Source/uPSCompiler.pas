@@ -6495,9 +6495,9 @@ function TPSPascalCompiler.ProcessSub(BlockInfo: TPSBlockInfo): Boolean;
               if (u.BaseType = btVariant) then
                 l := FindProc('VarArraySet') else
               if (u.BaseType = btWideString) or (u.BaseType = btUnicodeString) then
-                l := FindProc('WStrSet')
+                l := FindProc('!WSTRSET')
               else
-                l := FindProc('StrSet');
+                l := FindProc('!STRSET');
               if l = -1 then
               begin
                 MakeError('', ecUnknownIdentifier, 'StrSet');
@@ -6554,9 +6554,9 @@ function TPSPascalCompiler.ProcessSub(BlockInfo: TPSBlockInfo): Boolean;
               if (u.BaseType = btVariant) then
                 l := FindProc('VarArrayGet') else
               if (u.BaseType = btWideString) or (u.BaseType = btUnicodeString) then
-                l := FindProc('WStrGet')
+                l := FindProc('!WSTRGET')
               else
-              l := FindProc('StrGet');
+              l := FindProc('!STRGET');
               if l = -1 then
               begin
                 MakeError('', ecUnknownIdentifier, 'StrGet');
@@ -12925,11 +12925,11 @@ begin
     OrgName := 'count';
     aType := FindBaseType(btS32);
   end;
-  AddFunction('function StrGet(var S: string; I: Integer): Char;');
-  AddFunction('function StrGet2(S: string; I: Integer): Char;');
-  AddFunction('procedure StrSet(C: Char; I: Integer; var S: string);');
-  AddFunction('function WStrGet(var S: AnyString; I: Integer): WideChar;');
-  AddFunction('procedure WStrSet(C: AnyString; I: Integer; var S: AnyString);');
+  { For string indexing. The '!' makes these names internal }
+  AddFunction('function StrGet(var S: string; I: Integer): Char;').Name := '!STRGET';
+  AddFunction('procedure StrSet(C: Char; I: Integer; var S: string);').Name := '!STRSET';
+  AddFunction('function WStrGet(var S: AnyString; I: Integer): WideChar;').Name := '!WSTRGET';
+  AddFunction('procedure WStrSet(C: AnyString; I: Integer; var S: AnyString);').Name := '!WSTRSET';
   AddDelphiFunction('function VarArrayGet(var S: Variant; I: Integer): Variant;');
   AddDelphiFunction('procedure VarArraySet(C: Variant; I: Integer; var S: Variant);');
   AddFunction('function AnsiUpperCase(S: string): string;');

@@ -3167,7 +3167,6 @@ procedure Test_AnyStringFunctions;
 var
   S: String;
   VAnsiString: AnsiString;
-  VWideString: WideString;
 begin
   { Tests AnyString parameter functions: these accept any string type via a
     special AnyString type in their prototype. The interesting test is passing
@@ -3187,12 +3186,6 @@ begin
   S := 'hello';
   Insert('XX', S, 3);
   CheckEqualsString('heXXllo', S);
-
-  { WStrGet / WStrSet (AnyString wide variant) }
-  VWideString := 'hello';
-  CheckEqualsString('h', WStrGet(VWideString, 1));
-  WStrSet('Y', 2, VWideString);
-  CheckEqualsString('hYllo', VWideString);
 
   { UpperCase / LowerCase (AnyString -> AnyString) }
   CheckEqualsString('ABCD', UpperCase('aBcD'));
@@ -3401,48 +3394,50 @@ procedure Test_DefProcCustomExceptions;
 var
   S: String;
   C: Char;
+  VAnsiString: AnsiString;
   VWideString: WideString;
   Caught: Boolean;
 begin
-  { StrGet, StrSet, WStrGet, and WStrSet are the only DefProc functions that
-    raise catchable script exceptions via CMD_Err2 (out-of-range index).
+  { StrGet, StrSet, WStrGet, and WStrSet, which the compiler uses for string
+    indexing, are the only DefProc functions that raise catchable script
+    exceptions via CMD_Err2 (out-of-range index).
     All other DefProc error paths are fatal 'Could not call proc'. }
 
-  { StrGet out-of-range }
-  S := 'hello';
+  { StrGet out-of-range - AnsiString read }
+  VAnsiString := 'hello';
   Caught := False;
   try
-    StrGet(S, 99);
+    C := VAnsiString[99];
   except
     Caught := True;
   end;
   CheckTrue(Caught);
 
-  { StrSet out-of-range }
-  S := 'hello';
+  { StrSet out-of-range - AnsiString write }
+  VAnsiString := 'hello';
   Caught := False;
   try
-    StrSet('Y', 99, S);
+    VAnsiString[99] := 'Y';
   except
     Caught := True;
   end;
   CheckTrue(Caught);
 
-  { WStrGet out-of-range }
+  { WStrGet out-of-range - WideString read }
   VWideString := 'hello';
   Caught := False;
   try
-    WStrGet(VWideString, 99);
+    C := VWideString[99];
   except
     Caught := True;
   end;
   CheckTrue(Caught);
 
-  { WStrSet out-of-range }
+  { WStrSet out-of-range - WideString write }
   VWideString := 'hello';
   Caught := False;
   try
-    WStrSet('Y', 99, VWideString);
+    VWideString[99] := 'Y';
   except
     Caught := True;
   end;
@@ -3459,6 +3454,12 @@ begin
   S := 'hello';
   S[1] := 'H';
   CheckEqualsString('Hello', S);
+
+  { WideString indexing - compiler rewrites to WStrGet / WStrSet }
+  VWideString := 'hello';
+  CheckEqualsString('h', VWideString[1]);
+  VWideString[2] := 'Y';
+  CheckEqualsString('hYllo', VWideString);
 end;
 
 procedure Test_CompilerWorkaroundFunctions;
