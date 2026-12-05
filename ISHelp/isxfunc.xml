@@ -938,22 +938,24 @@ CurUninstallStepChanged(usUninstall)</tt></p></remarks>
       <function>
         <name>LowerCase</name>
         <prototype>function LowerCase(const S: AnyString): AnyString;</prototype>
-        <description><p>Returns a copy of the string <tt>S</tt>, but with all 7-bit ASCII characters between <tt>'A'</tt> and <tt>'Z'</tt> converted to lowercase. To convert 8-bit international characters, use <isxfunc>AnsiLowerCase</isxfunc> instead.</p></description>
+        <description><p>Returns a copy of the string <tt>S</tt>, but with all 7-bit ASCII characters between <tt>'A'</tt> and <tt>'Z'</tt> converted to lowercase. To convert other letters, such as <tt>'É'</tt>, use <isxfunc>AnsiLowerCase</isxfunc> instead.</p></description>
       </function>
       <function>
         <name>UpperCase</name>
         <prototype>function UpperCase(const S: AnyString): AnyString;</prototype>
-        <description><p>Returns a copy of the string <tt>S</tt>, but with all 7-bit ASCII characters between <tt>'a'</tt> and <tt>'z'</tt> converted to uppercase. To convert 8-bit international characters, use <isxfunc>AnsiUpperCase</isxfunc> instead.</p></description>
+        <description><p>Returns a copy of the string <tt>S</tt>, but with all 7-bit ASCII characters between <tt>'a'</tt> and <tt>'z'</tt> converted to uppercase. To convert other letters, such as <tt>'é'</tt>, use <isxfunc>AnsiUpperCase</isxfunc> instead.</p></description>
       </function>
       <function>
         <name>AnsiLowerCase</name>
         <prototype>function AnsiLowerCase(S: String): String;</prototype>
-        <description><p>Returns a string that is a copy of the given string converted to lowercase. The conversion uses the current Windows locale. This function supports multi-byte character sets (MBCS).</p></description>
+        <description><p>Returns a string that is a copy of the given string converted to lowercase. The conversion uses the current Windows locale.</p></description>
+        <seealso><p><isxfunc>LowerCase</isxfunc></p></seealso>
       </function>
       <function>
         <name>AnsiUpperCase</name>
         <prototype>function AnsiUpperCase(S: String): String;</prototype>
-        <description><p>Returns a string that is a copy of the given string converted to uppercase. The conversion uses the current Windows locale. This function supports multi-byte character sets (MBCS).</p></description>
+        <description><p>Returns a string that is a copy of the given string converted to uppercase. The conversion uses the current Windows locale.</p></description>
+        <seealso><p><isxfunc>UpperCase</isxfunc></p></seealso>
       </function>
       <function>
         <name>StringOfChar</name>

@@ -3369,6 +3369,18 @@ begin
   CheckEqualsString(ArmenianSmallAyb, AnsiLowerCase(ArmenianCapitalAyb));
 end;
 
+procedure Test_UpperCaseAndLowerCaseWideString;
+var
+  VWideString: WideString;
+begin
+  { Tests that UpperCase and LowerCase convert only the ASCII letters of a
+    WideString }
+  VWideString := 'a' + ArmenianSmallAyb;
+  CheckEqualsString('A' + ArmenianSmallAyb, UpperCase(VWideString));
+  VWideString := 'A' + ArmenianCapitalAyb;
+  CheckEqualsString('a' + ArmenianCapitalAyb, LowerCase(VWideString));
+end;
+
 type
   TAnsiCharSet = set of AnsiChar;
 
@@ -3782,6 +3794,7 @@ begin
   Test_AnyStringFunctionsVariantArgument;
   Test_PosAnsiStringSubStr;
   Test_AnsiUpperCaseAndAnsiLowerCase;
+  Test_UpperCaseAndLowerCaseWideString;
   Test_WideCharInAnsiCharSet;
   Test_DefProcCustomExceptions;
   Test_CompilerWorkaroundFunctions;

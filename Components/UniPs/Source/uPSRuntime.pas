@@ -8770,15 +8770,15 @@ begin
         Stack.SetUnicodeString(-1, UpperCase(Stack.GetUnicodeString(-2))) // Uppercase
       else
       if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
-        Stack.SetWideString(-1, WideUpperCase(Stack.GetWideString(-2))) // Uppercase
+        Stack.SetWideString(-1, UpperCase(Stack.GetWideString(-2))) // Uppercase
       else
         Stack.SetAnsiString(-1, FastUppercase(Stack.GetAnsiString(-2))); // Uppercase
     11:
       if IsUnicodeStringArgument(Stack.GetItem(Stack.Count -2)) then
-        Stack.SetUnicodeString(-1, LowerCase(Stack.GetUnicodeString(-2))) // Uppercase
+        Stack.SetUnicodeString(-1, LowerCase(Stack.GetUnicodeString(-2))) // LowerCase
       else
       if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
-        Stack.SetWideString(-1, WideLowerCase(Stack.GetWideString(-2))) // Uppercase
+        Stack.SetWideString(-1, LowerCase(Stack.GetWideString(-2))) // LowerCase
       else
         Stack.SetAnsiString(-1, FastLowercase(Stack.GetAnsiString(-2)));// LowerCase
     12:
