@@ -3190,6 +3190,11 @@ begin
   { UpperCase / LowerCase (AnyString -> AnyString) }
   CheckEqualsString('ABCD', UpperCase('aBcD'));
   CheckEqualsString('abcd', LowerCase('aBcD'));
+
+  { UpperCase / LowerCase on AnsiString }
+  VAnsiString := 'aBcD';
+  CheckEqualsString('ABCD', UpperCase(VAnsiString));
+  CheckEqualsString('abcd', LowerCase(VAnsiString));
 end;
 
 const

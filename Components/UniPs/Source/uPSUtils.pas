@@ -555,8 +555,6 @@ function FloatToStr(E: Extended): TbtString;
 
 function CurrToStr(C: Currency): TbtString;
 
-function FastLowerCase(const s: TbtString): TbtString;
-
 function Fw(const S: TbtString): TbtString;
 
 function IntToStr(I: LongInt): TbtString;
@@ -944,22 +942,6 @@ begin
     C := Result[I];
     if c in [#97..#122] then
       Result[I] := tbtchar(Ord(Result[I]) -32);
-    Dec(I);
-  end;
-end;
-function FastLowerCase(const s: TbtString): TbtString;
-{Fast lowercase}
-var
-  I: Integer;
-  C: tbtChar;
-begin
-  Result := S;
-  I := Length(Result);
-  while I > 0 do
-  begin
-    C := Result[I];
-    if C in [#65..#90] then
-      Result[I] := tbtchar(Ord(Result[I]) + 32);
     Dec(I);
   end;
 end;
