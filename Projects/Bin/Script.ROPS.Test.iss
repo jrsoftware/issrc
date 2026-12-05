@@ -3386,6 +3386,24 @@ begin
   CheckEqualsString('a' + ArmenianCapitalAyb, LowerCase(VWideString));
 end;
 
+procedure Test_TrimAnsiString;
+var
+  VAnsiString, LeadByte, Space: AnsiString;
+begin
+  { Tests that Trim removes spaces and control characters from an AnsiString }
+  VAnsiString := #9' abc '#13#10;
+  CheckEqualsString('abc', Trim(VAnsiString));
+
+  { Tests that Trim keeps a byte that isn't a character in the system code
+    page. On a double-byte code page, the first byte of CJKIdeograph is such
+    a byte when its second byte doesn't follow. }
+  LeadByte := CJKIdeograph;
+  LeadByte := Copy(LeadByte, 1, 1);
+  Space := ' ';
+  VAnsiString := Trim(Space + LeadByte + Space);
+  CheckTrue(VAnsiString = LeadByte);
+end;
+
 type
   TAnsiCharSet = set of AnsiChar;
 
@@ -3800,6 +3818,7 @@ begin
   Test_PosAnsiStringSubStr;
   Test_AnsiUpperCaseAndAnsiLowerCase;
   Test_UpperCaseAndLowerCaseWideString;
+  Test_TrimAnsiString;
   Test_WideCharInAnsiCharSet;
   Test_DefProcCustomExceptions;
   Test_CompilerWorkaroundFunctions;
