@@ -3107,6 +3107,17 @@ end;
 
 function TPSPascalCompiler.PreCalc(FUseUsedTypes: Boolean; Var1Mod: Byte; var1: PIFRVariant; Var2Mod: Byte; Var2: PIfRVariant; Cmd: TPSBinOperatorType; Pos, Row, Col: Cardinal): Boolean;
   { var1=dest, var2=src }
+
+  function HasCharOutsideAscii(const s: tbtunicodestring): Boolean;
+  var
+    i: Integer;
+  begin
+    for i := 1 to Length(s) do
+      if Ord(s[i]) > 127 then
+        Exit(True);
+    Result := False;
+  end;
+
 var
   b: Boolean;
 
@@ -3118,6 +3129,9 @@ begin
     case Cmd of
       otAdd:
         begin { + }
+          if (var1.FType.BaseType in [btChar, btString]) and (var2.FType.BaseType in [btWideChar, btWideString, btUnicodeString]) and
+            HasCharOutsideAscii(GetUnicodeString(Var2, Result)) then
+            ConvertToUnicodeString(Self, FUseUsedTypes, var1, GetUnicodeString(Var1, Result));
           case var1.FType.BaseType of
             btU8: var1^.tu8 := var1^.tu8 + GetUint(Var2, Result);
             btS8: var1^.ts8 := var1^.ts8 + GetInt(Var2, Result);

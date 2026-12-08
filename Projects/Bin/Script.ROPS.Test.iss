@@ -3425,6 +3425,31 @@ begin
   CheckFalse(Trim(S)[1] in VTAnsiCharSet);
 end;
 
+const
+  AnsiCharThenArmenianLetter = #65 + ArmenianCapitalAyb;
+
+procedure Test_ConstantConcatenation;
+var
+  V: Variant;
+begin
+  { Tests that a concatenation of constants keeps the Armenian letter when its
+    left constant is an AnsiChar such as #65, or an AnsiString such as #65#66.
+    As an AnsiString, it has a '?' for the letter. }
+  CheckEqualsString('A' + ArmenianCapitalAyb, #65 + ArmenianCapitalAyb);
+  CheckEqualsString('AB' + ArmenianCapitalAyb, #65#66 + ArmenianCapitalAyb);
+
+  { The same with a String as the right constant }
+  CheckEqualsString('A' + ArmenianCapitalAyb + ArmenianCapitalBen, #65 +
+    (ArmenianCapitalAyb + ArmenianCapitalBen));
+
+  { The same in a constant declaration }
+  CheckEqualsString('A' + ArmenianCapitalAyb, AnsiCharThenArmenianLetter);
+
+  { Tests that a concatenation with only ASCII characters stays an AnsiString }
+  V := #65 + 'B';
+  CheckEqualsInt64(varString, VarType(V));
+end;
+
 procedure Test_DefProcCustomExceptions;
 var
   S: String;
@@ -3820,6 +3845,7 @@ begin
   Test_UpperCaseAndLowerCaseWideString;
   Test_TrimAnsiString;
   Test_WideCharInAnsiCharSet;
+  Test_ConstantConcatenation;
   Test_DefProcCustomExceptions;
   Test_CompilerWorkaroundFunctions;
   Test_PSStackHelper;
