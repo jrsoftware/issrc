@@ -515,15 +515,15 @@ procedure UpdateVersionInfo(const F: TCustomFile;
   end;
 
   function QueryValue(P: Pointer; Path: PWideChar; var Buf: Pointer;
-    var BufLen: Cardinal): Boolean;
+    var BufLen: PWord): Boolean;
   var
     EndP: Pointer;
-    ValueLength: Cardinal;
+    ValueLength: PWord;
   begin
     Result := False;
     EndP := PByte(P) + PWord(P)^;
     Inc(PWord(P));
-    ValueLength := PWord(P)^;
+    ValueLength := PWord(P);
     Inc(PWord(P));
     Inc(PWord(P));
     if WideStrsEqual(PWideChar(P), Path) then begin
@@ -543,7 +543,7 @@ procedure UpdateVersionInfo(const F: TCustomFile;
           Borland's, wrongly set ValueLength to a *character* count on string
           nodes. But since we never try to query for a child of a string node,
           that doesn't matter here. }
-        Inc(PByte(P), ValueLength);
+        Inc(PByte(P), ValueLength^);
         BumpToDWordBoundary(P);
         while PByte(P) < PByte(EndP) do begin
           Result := QueryValue(P, Path, Buf, BufLen);
@@ -567,8 +567,8 @@ procedure UpdateVersionInfo(const F: TCustomFile;
         { Shift back two characters }
         for J := I+1 to Len-3 do
           Value[J] := Value[J+2];
-        Value[Len-2] := ' ';
-        Value[Len-1] := ' ';
+        Value[Len-2] := #0;
+        Value[Len-1] := #0;
       end;
     end;
   end;
@@ -576,12 +576,17 @@ procedure UpdateVersionInfo(const F: TCustomFile;
   procedure UpdateStringValue(P: Pointer; const Path: PWideChar; NewValue: String);
   var
     Value: PWideChar;
-    ValueLen: Cardinal;
+    ValueLen: PWord;
   begin
-    if not QueryValue(P, Path, Pointer(Value), ValueLen) then
+    if not QueryValue(P, Path, Pointer(Value), ValueLen) or (ValueLen^ < 2) then
       ResUpdateError('Unexpected version resource format (1)');
-    Move(Pointer(NewValue)^, Value^, (Min(Length(NewValue), lstrlenW(Value)))*SizeOf(Char));
+    const MaxLen = Min(lstrlenW(Value), ValueLen^ - 1);
+    if NewValue = '' then
+      NewValue := ' ';
+    FillChar(Value^, (MaxLen + 1) * SizeOf(Char), 0);
+    Move(PChar(NewValue)^, Value^, Min(Length(NewValue), MaxLen) * SizeOf(Char));
     ReplaceWithRealCopyrightSymbols(Value);
+    ValueLen^ := Word(lstrlenW(Value) + 1);
   end;
 
   procedure UpdateFixedFileInfo(P: Pointer; const Path: PWideChar;
@@ -589,7 +594,7 @@ procedure UpdateVersionInfo(const F: TCustomFile;
     const SetFileVersion: Boolean);
   var
     FixedFileInfo: PVSFixedFileInfo;
-    ValueLen: Cardinal;
+    ValueLen: PWord;
   begin
     if not QueryValue(P, Path, Pointer(FixedFileInfo), ValueLen) then
       ResUpdateError('Unexpected version resource format (2)');
