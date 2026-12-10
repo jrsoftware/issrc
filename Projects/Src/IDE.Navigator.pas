@@ -38,6 +38,7 @@ type
     FMessagesWnd: HWND;
     FRebuildPending: Boolean;
     FCaretInCodeSection: Boolean;
+    FSortRoutines: Boolean;
     FOnCaretInCodeSectionChange: TNotifyEvent;
     FOnComboBoxItemsChanged: TNavigatorComboBoxItemsChangedEvent;
     procedure HandleCloseUpDone;
@@ -53,6 +54,7 @@ type
       const Message: TMessage): Boolean;
     procedure RebuildTimerUpdate(const ACancel: Boolean);
     procedure MessagesWndProc(var Message: TMessage);
+    procedure SetSortRoutines(const Value: Boolean);
     procedure UpdateFromCaret(const AIgnoreDroppedDown,
       AForceRebuildNow: Boolean); overload;
   public
@@ -64,6 +66,7 @@ type
     procedure SetActiveFactory(const AFactory: TLiveScriptObjectFactory);
     procedure UpdateFromCaret; overload;
     property CaretInCodeSection: Boolean read FCaretInCodeSection;
+    property SortRoutines: Boolean read FSortRoutines write SetSortRoutines;
   end;
 
 implementation
@@ -344,13 +347,15 @@ procedure TNavigator.GoToComboBoxItem(const AComboBox: TComboBox;
     if FRebuildPending or (FLiveCodeSection = nil) or not FLiveCodeSection.Valid then
       Exit;
 
+    const RoutineIndex = Integer(AComboBox.Items.Objects[AIndex]);
+
     if AFocusMemo and not TryFocusMemo then
       Exit;
 
-    if AIndex >= FLiveCodeSection.Section.RoutineCount then
+    if RoutineIndex >= FLiveCodeSection.Section.RoutineCount then
       Exit;
 
-    GoToLine(FLiveCodeSection.FirstLine + FLiveCodeSection.Section.Routines[AIndex].FirstLine);
+    GoToLine(FLiveCodeSection.FirstLine + FLiveCodeSection.Section.Routines[RoutineIndex].FirstLine);
   end;
 
 begin
@@ -383,30 +388,37 @@ begin
   UpdateFromCaret(False, True); { Force rebuild }
 end;
 
+procedure TNavigator.SetSortRoutines(const Value: Boolean);
+begin
+  if Value <> FSortRoutines then begin
+    FSortRoutines := Value;
+    UpdateFromCaret(False, True); { Force rebuild }
+  end;
+end;
+
 procedure TNavigator.UpdateFromCaret(const AIgnoreDroppedDown,
   AForceRebuildNow: Boolean);
 
   function ItemsDiffer(const AComboBox: TComboBox;
-    const AItems: TArray<String>): Boolean;
+    const AItems: TStrings): Boolean;
   begin
     const Items = AComboBox.Items;
-    if Items.Count <> Length(AItems) then
+    if Items.Count <> AItems.Count then
       Exit(True);
     for var I := 0 to Items.Count-1 do
-      if Items[I] <> AItems[I] then
+      if (Items[I] <> AItems[I]) or (Items.Objects[I] <> AItems.Objects[I]) then
         Exit(True);
     Result := False;
   end;
 
   procedure SetComboBoxItems(const AComboBox: TComboBox;
-    const AItems: TArray<String>; const AItemIndex: Integer);
+    const AItems: TStrings; const AItemIndex: Integer);
   begin
     if ItemsDiffer(AComboBox, AItems) then begin
       AComboBox.Items.BeginUpdate;
       try
         AComboBox.Items.Clear;
-        for var Item in AItems do
-          AComboBox.Items.Add(Item);
+        AComboBox.Items.AddStrings(AItems);
         { EndUpdate's repaint must not show the empty selection Clear left }
         AComboBox.ItemIndex := AItemIndex;
       finally
@@ -435,11 +447,14 @@ begin
   if not AnyDroppedDown then begin
     if FChangeCountAtSectionsSet <> ChangeCount then begin
       { Update to new sections }
-      var Sections: TArray<String>;
-      SetLength(Sections, FFactory.SectionCount);
-      for var I := 0 to FFactory.SectionCount-1 do
-        Sections[I] := '[' + FFactory.SectionHeaders[I].Name + ']';
-      SetComboBoxItems(FComboBox, Sections, NewSectionIndex);
+      const Sections = TStringList.Create;
+      try
+        for var I := 0 to FFactory.SectionCount-1 do
+          Sections.Add('[' + FFactory.SectionHeaders[I].Name + ']');
+        SetComboBoxItems(FComboBox, Sections, NewSectionIndex);
+      finally
+        Sections.Free;
+      end;
       FChangeCountAtSectionsSet := ChangeCount;
     end;
 
@@ -474,27 +489,40 @@ begin
 
       if RebuildNow then begin
         { Update to new routines }
-        var Routines: TArray<String> := [];
-        if FLiveCodeSection <> nil then begin
-          SetLength(Routines, FLiveCodeSection.Section.RoutineCount);
-          for var I := 0 to FLiveCodeSection.Section.RoutineCount-1 do begin
-            const Routine = FLiveCodeSection.Section.Routines[I];
-            if Routine.BodilessType = btForward then
-              Routines[I] := Routine.Name + ' (forward)' { Do not localize }
-            else
-              Routines[I] := Routine.Name;
+        const Routines = TStringList.Create;
+        try
+          if FLiveCodeSection <> nil then begin
+            for var I := 0 to FLiveCodeSection.Section.RoutineCount-1 do begin
+              const Routine = FLiveCodeSection.Section.Routines[I];
+              if Routine.BodilessType = btForward then
+                Routines.AddObject(Routine.Name + ' (forward)', TObject(I)) { Do not localize }
+              else
+                Routines.AddObject(Routine.Name, TObject(I));
+            end;
+            if FSortRoutines then begin
+              Routines.UseLocale := False;
+              Routines.Sort;
+            end;
           end;
+          SetComboBoxItems(FComboBox2, Routines, Routines.IndexOfObject(TObject(NewRoutineIndex)));
+        finally
+          Routines.Free;
         end;
-        SetComboBoxItems(FComboBox2, Routines, NewRoutineIndex);
       end;
 
       { Select caret routine }
-      if FComboBox2.ItemIndex <> NewRoutineIndex then
-        FComboBox2.ItemIndex := NewRoutineIndex;
+      const NewRoutineItemIndex = FComboBox2.Items.IndexOfObject(TObject(NewRoutineIndex));
+      if FComboBox2.ItemIndex <> NewRoutineItemIndex then
+        FComboBox2.ItemIndex := NewRoutineItemIndex;
     end else begin
       RebuildTimerUpdate(True); { Cancel any queued }
       TLiveScriptObjectFactory.ReleaseAndNil(FLiveCodeSection);
-      SetComboBoxItems(FComboBox2, [], -1);
+      const NoRoutines = TStringList.Create;
+      try
+        SetComboBoxItems(FComboBox2, NoRoutines, -1);
+      finally
+        NoRoutines.Free;
+      end;
     end;
 
     FChangeCountAtRoutinesSet := ChangeCount;

@@ -154,8 +154,10 @@ type
     InspectorFollowCaret: Boolean;
     InspectorQuoteNewParameterValues: Boolean;
     InspectorQuoteNewDirectiveValues: Boolean;
+    InspectorSortCodeDeclarations: Boolean;
     MinimapAlwaysShowSlider: Boolean;
     MinimapShowOnLeft: Boolean;
+    NavigatorSortRoutines: Boolean;
   end;
 
   TMainForm = class(TUIStateForm)
@@ -360,6 +362,7 @@ type
     PInspectorFollowCaret: TMenuItem;
     PInspectorQuoteNewDirectiveValues: TMenuItem;
     PInspectorQuoteNewParameterValues: TMenuItem;
+    PInspectorSortCodeDeclarations: TMenuItem;
     N27: TMenuItem;
     MemoPanel: TPanel;
     NavigatorPanel: TPanel;
@@ -373,6 +376,8 @@ type
     MinimapPopupMenu: TMenuItem;
     PMinimapAlwaysShowSlider: TMenuItem;
     PMinimapShowOnLeft: TMenuItem;
+    NavigatorPopupMenu: TMenuItem;
+    PNavigatorSortRoutines: TMenuItem;
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
     procedure FExitClick(Sender: TObject);
     procedure FOpenMainFileClick(Sender: TObject);
@@ -528,6 +533,7 @@ type
     procedure PInspectorFollowCaretClick(Sender: TObject);
     procedure PInspectorQuoteNewDirectiveValuesClick(Sender: TObject);
     procedure PInspectorQuoteNewParameterValuesClick(Sender: TObject);
+    procedure PInspectorSortCodeDeclarationsClick(Sender: TObject);
     procedure VNavigatorClick(Sender: TObject);
     procedure VNavigatorFocusClick(Sender: TObject);
     procedure NavigatorPanelResizeOrCaretInCodeSectionChange(Sender: TObject);
@@ -535,6 +541,8 @@ type
     procedure MinimapPopupMenuClick(Sender: TObject);
     procedure PMinimapAlwaysShowSliderClick(Sender: TObject);
     procedure PMinimapShowOnLeftClick(Sender: TObject);
+    procedure NavigatorPopupMenuClick(Sender: TObject);
+    procedure PNavigatorSortRoutinesClick(Sender: TObject);
   private
     FCompilerVersion: PCompilerVersionInfo;
     FOptionsLoaded: Boolean;
@@ -675,6 +683,7 @@ type
     procedure SyncEditorOptions;
     procedure SyncInspectorOptions;
     procedure SyncMinimapOptions;
+    procedure SyncNavigatorOptions;
     function TabIndexToMemo(const ATabIndex, AMaxTabIndex: Integer): TIDEScintEdit;
     procedure ToggleBreakPoint(Line: Integer);
     procedure Uncloak;
@@ -1030,6 +1039,7 @@ constructor TMainForm.Create(AOwner: TComponent);
 
   procedure CreateNavigator;
   begin
+    NavigatorComboBox2.PopupMenu := TMainFormPopupMenu.Create(Self, NavigatorPopupMenu);
     FNavigator := TNavigator.Create(NavigatorComboBox, NavigatorComboBox2,
       LiveScriptObjectFactoryForMemo(FActiveMemo),
       NavigatorPanelResizeOrCaretInCodeSectionChange, NavigatorComboBoxItemsChanged);
@@ -1107,8 +1117,10 @@ constructor TMainForm.Create(AOwner: TComponent);
       { FOptions.InspectorShowAllKnownDirectives and InspectorFollowCaret already loaded }
       FOptions.InspectorQuoteNewParameterValues := Ini.ReadBool('Options', 'InspectorQuoteNewParameterValues', True);
       FOptions.InspectorQuoteNewDirectiveValues := Ini.ReadBool('Options', 'InspectorQuoteNewDirectiveValues', False);
+      FOptions.InspectorSortCodeDeclarations := Ini.ReadBool('Options', 'InspectorSortCodeDeclarations', False);
       FOptions.MinimapAlwaysShowSlider := Ini.ReadBool('Options', 'MinimapAlwaysShowSlider', False);
       FOptions.MinimapShowOnLeft := Ini.ReadBool('Options', 'MinimapShowOnLeft', False);
+      FOptions.NavigatorSortRoutines := Ini.ReadBool('Options', 'NavigatorSortRoutines', False);
       FMainMemo.Font.Name := Ini.ReadString('Options', 'EditorFontName', FMainMemo.Font.Name);
       FMainMemo.Font.Size := Ini.ReadInteger('Options', 'EditorFontSize', 10);
       FMainMemo.Font.Charset := TFontCharSet(Ini.ReadInteger('Options', 'EditorFontCharset', FMainMemo.Font.Charset));
@@ -1210,6 +1222,7 @@ constructor TMainForm.Create(AOwner: TComponent);
       { StatusPanel height and navigator visibility }
       StatusPanel.Height := ToCurrentPPI(Ini.ReadInteger('State', 'StatusPanelHeight',
         (10 * FromCurrentPPI(DebugOutputList.ItemHeight) + 4) + FromCurrentPPI(OutputTabSet.Height)));
+      SyncNavigatorOptions;
       SetNavigatorVisible(Ini.ReadBool('Options', 'ShowNavigator', True));
 
       { Minimap visibility }
@@ -3020,11 +3033,17 @@ begin
   FInspector.FollowCaret := FOptions.InspectorFollowCaret;
   FInspector.QuoteNewDirectiveValues := FOptions.InspectorQuoteNewDirectiveValues;
   FInspector.QuoteNewParameterValues := FOptions.InspectorQuoteNewParameterValues;
+  FInspector.SortCodeDeclarations := FOptions.InspectorSortCodeDeclarations;
 end;
 
 procedure TMainForm.SyncMinimapOptions;
 begin
   FMinimap.AlwaysShowSlider := FOptions.MinimapAlwaysShowSlider;
+end;
+
+procedure TMainForm.SyncNavigatorOptions;
+begin
+  FNavigator.SortRoutines := FOptions.NavigatorSortRoutines;
 end;
 
 procedure TMainForm.FMenuClick(Sender: TObject);
@@ -3768,6 +3787,18 @@ end;
 procedure TMainForm.VNavigatorClick(Sender: TObject);
 begin
   SetNavigatorVisible(not NavigatorPanel.Visible);
+end;
+
+procedure TMainForm.NavigatorPopupMenuClick(Sender: TObject);
+begin
+  UpdateNavigatorPopupMenu(Sender as TMenuItem);
+end;
+
+procedure TMainForm.PNavigatorSortRoutinesClick(Sender: TObject);
+begin
+  FOptions.NavigatorSortRoutines := not FOptions.NavigatorSortRoutines;
+  SyncNavigatorOptions;
+  SaveBooleanOption('NavigatorSortRoutines', FOptions.NavigatorSortRoutines);
 end;
 
 procedure TMainForm.SetMinimapVisible(const AVisible: Boolean);
@@ -4517,6 +4548,13 @@ begin
   SaveBooleanOption('InspectorQuoteNewParameterValues', FOptions.InspectorQuoteNewParameterValues);
 end;
 
+procedure TMainForm.PInspectorSortCodeDeclarationsClick(Sender: TObject);
+begin
+  FOptions.InspectorSortCodeDeclarations := not FOptions.InspectorSortCodeDeclarations;
+  SyncInspectorOptions;
+  SaveBooleanOption('InspectorSortCodeDeclarations', FOptions.InspectorSortCodeDeclarations);
+end;
+
 procedure TMainForm.UpdateOccurrenceIndicators(const AMemo: TIDEScintEdit);
 
   procedure FindTextAndAddRanges(const AMemo: TIDEScintEdit;
@@ -4900,8 +4938,10 @@ begin
     OptionsForm.InspectorFollowCaretCheck.Checked := FOptions.InspectorFollowCaret;
     OptionsForm.InspectorQuoteNewDirectiveValuesCheck.Checked := FOptions.InspectorQuoteNewDirectiveValues;
     OptionsForm.InspectorQuoteNewParameterValuesCheck.Checked := FOptions.InspectorQuoteNewParameterValues;
+    OptionsForm.InspectorSortCodeDeclarationsCheck.Checked := FOptions.InspectorSortCodeDeclarations;
     OptionsForm.MinimapAlwaysShowSliderCheck.Checked := FOptions.MinimapAlwaysShowSlider;
     OptionsForm.MinimapShowOnLeftCheck.Checked := FOptions.MinimapShowOnLeft;
+    OptionsForm.NavigatorSortRoutinesCheck.Checked := FOptions.NavigatorSortRoutines;
 
     const SaveLanguage = FOptions.Language;
 
@@ -4947,8 +4987,10 @@ begin
     FOptions.InspectorFollowCaret := OptionsForm.InspectorFollowCaretCheck.Checked;
     FOptions.InspectorQuoteNewDirectiveValues := OptionsForm.InspectorQuoteNewDirectiveValuesCheck.Checked;
     FOptions.InspectorQuoteNewParameterValues := OptionsForm.InspectorQuoteNewParameterValuesCheck.Checked;
+    FOptions.InspectorSortCodeDeclarations := OptionsForm.InspectorSortCodeDeclarationsCheck.Checked;
     FOptions.MinimapAlwaysShowSlider := OptionsForm.MinimapAlwaysShowSliderCheck.Checked;
     FOptions.MinimapShowOnLeft := OptionsForm.MinimapShowOnLeftCheck.Checked;
+    FOptions.NavigatorSortRoutines := OptionsForm.NavigatorSortRoutinesCheck.Checked;
 
     UpdateCaption;
     UpdatePreprocMemos;
@@ -4968,6 +5010,7 @@ begin
     UpdateTheme;
     SyncInspectorOptions;
     SyncMinimapOptions;
+    SyncNavigatorOptions;
 
     { Save new options }
     Ini := TConfigIniFile.Create;
@@ -5014,8 +5057,10 @@ begin
       Ini.WriteBool('Options', 'InspectorFollowCaret', FOptions.InspectorFollowCaret);
       Ini.WriteBool('Options', 'InspectorQuoteNewParameterValues', FOptions.InspectorQuoteNewParameterValues);
       Ini.WriteBool('Options', 'InspectorQuoteNewDirectiveValues', FOptions.InspectorQuoteNewDirectiveValues);
+      Ini.WriteBool('Options', 'InspectorSortCodeDeclarations', FOptions.InspectorSortCodeDeclarations);
       Ini.WriteBool('Options', 'MinimapAlwaysShowSlider', FOptions.MinimapAlwaysShowSlider);
       Ini.WriteBool('Options', 'MinimapShowOnLeft', FOptions.MinimapShowOnLeft);
+      Ini.WriteBool('Options', 'NavigatorSortRoutines', FOptions.NavigatorSortRoutines);
     finally
       Ini.Free;
     end;

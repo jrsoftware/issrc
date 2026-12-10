@@ -128,6 +128,7 @@ type
       FShowAllKnownDirectivesSuppressedNote: Boolean;
       FQuoteNewParameterValues: Boolean;
       FQuoteNewDirectiveValues: Boolean;
+      FSortCodeDeclarations: Boolean;
     class constructor Create;
     class procedure SortValueList(var AValues: TArray<String>); static;
     procedure InvalidateChangedRows;
@@ -176,6 +177,7 @@ type
     procedure SetQuoteNewParameterValues(const Value: Boolean);
     procedure SetShowAllKnownDirectives(const Value: Boolean);
     procedure SetShowAllKnownDirectivesSuppressedNote(const Value: Boolean);
+    procedure SetSortCodeDeclarations(const Value: Boolean);
     procedure UpdateFromCaret(const AForceRebuildNow: Boolean); overload;
     procedure UpdateNote;
   public
@@ -195,6 +197,7 @@ type
     function GoToSelectedRow: Boolean;
     function CanRemoveSelectedRow: Boolean;
     procedure RemoveSelectedRow;
+    function ShowingCodeSection: Boolean;
     function ShowingDirectiveSection: Boolean;
     function ShowingParameterSectionEntry: Boolean;
     procedure SetActiveFactory(const AFactory: TLiveScriptObjectFactory;
@@ -214,6 +217,8 @@ type
       write SetQuoteNewParameterValues;
     property QuoteNewDirectiveValues: Boolean read FQuoteNewDirectiveValues
       write SetQuoteNewDirectiveValues;
+    property SortCodeDeclarations: Boolean read FSortCodeDeclarations
+      write SetSortCodeDeclarations;
     property JvInspector: TJvInspector read FJvInspector;
     property DividerWidth: Integer read GetDividerWidth write SetDividerWidth;
   end;
@@ -888,6 +893,11 @@ begin
   RowRemove(Row);
 end;
 
+function TInspector.ShowingCodeSection: Boolean;
+begin
+  Result := FLiveCodeSection <> nil;
+end;
+
 function TInspector.ShowingDirectiveSection: Boolean;
 begin
   Result := (FLiveKeyValueSection <> nil) and FLiveKeyValueSectionIsDirectiveSection;
@@ -1453,6 +1463,16 @@ procedure TInspector.UpdateFromCaret(const AForceRebuildNow: Boolean);
       Result.Flags := Result.Flags + [iifNameDblClickEvent];
   end;
 
+  procedure SortCodeCategoryRows(const ACategory: TJvCustomInspectorItem);
+  begin
+    if FSortCodeDeclarations and (ACategory <> nil) then
+      ACategory.SortItems(TComparer<TJvCustomInspectorItem>.Construct(
+        function(const Left, Right: TJvCustomInspectorItem): Integer
+        begin
+          Result := CompareText(Left.DisplayName, Right.DisplayName);
+        end));
+  end;
+
   function AnyRoutineChildMatchesFilter(const ARoutine: TCodeSectionRoutine): Boolean;
   begin
     for var I := 0 to ARoutine.ParameterCount-1 do
@@ -1533,6 +1553,7 @@ procedure TInspector.UpdateFromCaret(const AForceRebuildNow: Boolean);
           AddCodeRow(Item, 'Result', ckRoutineResult, I); { Adds a child to Item }
       end;
     end;
+    SortCodeCategoryRows(RoutinesCategory);
   end;
 
   function AnonymousInterfaceRowName(const ATypeName: String): String;
@@ -1601,6 +1622,7 @@ procedure TInspector.UpdateFromCaret(const AForceRebuildNow: Boolean);
         AddCodeInterfaceMethodRows(TypesCategory, TypeItem, I, KeepAllMethods);
       end;
     end;
+    SortCodeCategoryRows(TypesCategory);
   end;
 
   procedure AddCodeSymbolRows;
@@ -1623,6 +1645,7 @@ procedure TInspector.UpdateFromCaret(const AForceRebuildNow: Boolean);
         AddCodeRow(SymbolsCategory, Declaration.Name, ckGlobalVariable, I);
       end;
     end;
+    SortCodeCategoryRows(SymbolsCategory);
   end;
 
   function FindItemByID(const AID: String; const AIDIncludesIndex: Boolean;
@@ -2805,6 +2828,15 @@ begin
   if Value <> FShowAllKnownDirectivesSuppressedNote then begin
     FShowAllKnownDirectivesSuppressedNote := Value;
     UpdateNote;
+  end;
+end;
+
+procedure TInspector.SetSortCodeDeclarations(const Value: Boolean);
+begin
+  if Value <> FSortCodeDeclarations then begin
+    FSortCodeDeclarations := Value;
+    FRowSetSignature := ''; { Force a rebuild, see UpdateFromCaret's early exit }
+    UpdateFromCaret;
   end;
 end;
 
