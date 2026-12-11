@@ -15,7 +15,7 @@ uses
   IDE.LocalizeFunc;
 
 const
-  CzechIDETranslations: array [0..1016] of TTranslationPair = (
+  CzechIDETranslations: array [0..1019] of TTranslationPair = (
     (English: 'Command-line usage:'; Localized: 'Použití příkazového řádku:'),
     (English: 'Examples:'; Localized: 'Příklady:'),
     (English: 'script file'; Localized: 'soubor skriptu'),
@@ -393,9 +393,11 @@ const
     (English: 'Follow cursor'; Localized: 'Sledovat kurzor'),
     (English: 'Quote new directive values'; Localized: 'Uzavírat nové hodnoty direktiv do uvozovek'),
     (English: 'Quote new parameter values'; Localized: 'Uzavírat nové hodnoty parametrů do uvozovek'),
+    (English: 'Sort [Code] declarations alphabetically'; Localized: 'Řadit deklarace v sekci [Code] abecedně'),
     (English: '&Help'; Localized: 'Nápo&věda'),
     (English: 'Always show slider'; Localized: 'Vždy zobrazovat posuvník'),
     (English: 'Show on left'; Localized: 'Zobrazovat vlevo'),
+    (English: 'Sort [Code] routines alphabetically'; Localized: 'Řadit rutiny v sekci [Code] abecedně'),
     (English: '&Build'; Localized: 'S&estavení'),
     (English: '&Compile'; Localized: '&Kompilovat'),
     (English: 'S&top Compile'; Localized: '&Zastavit kompilaci'),
@@ -491,6 +493,7 @@ const
     (English: 'Show whitespace'; Localized: 'Zobrazit prázdné znaky'),
     (English: 'Smart Home key'; Localized: 'Chytrá klávesa Home'),
     (English: ' Minimap '; Localized: ' Minimapa '),
+    (English: ' Navigator '; Localized: ' Navigátor '),
     (English: '&Associate .%1 files with this compiler'; Localized: '&Přidružit soubory .%1 k tomuto kompilátoru'),
     (English: '&Windows registry file (.%1) to import:'; Localized: 'Soubor registru &Windows (.%1) k importu:'),
     (English: 'B&rowse...'; Localized: 'P&rocházet...'),

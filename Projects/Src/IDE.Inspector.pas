@@ -138,7 +138,8 @@ type
     function SelectedRowResolves: Boolean;
     function GetSelectedRowValuePositions(
       const AMaxCount: Integer = 0): TArray<TValuePosition>;
-    function TryGetSelectedCodeRowMemoLine(out AMemoLine: Integer): Boolean;
+    function TryGetCodeRowMemoLine(const AItem: TJvCustomInspectorItem;
+      out AMemoLine: Integer): Boolean;
     function GetRowValueSignature(const ARow: TInspectorRow): String;
     function RowGetAsOrdinal(const ARow: TInspectorRow): Int64; overload;
     procedure RowGetAsOrdinal(Sender: TJvCustomInspectorItem; var Value: Int64); overload;
@@ -505,7 +506,7 @@ function TInspector.CanGoToSelectedRow: Boolean;
 begin
   var MemoLine: Integer;
   Result := (Length(GetSelectedRowValuePositions(1)) > 0) or
-    TryGetSelectedCodeRowMemoLine(MemoLine);
+    TryGetCodeRowMemoLine(FJvInspector.Selected, MemoLine);
 end;
 
 function TInspector.GetSelectedRowValuePositions(
@@ -555,14 +556,13 @@ begin
   end;
 end;
 
-function TInspector.TryGetSelectedCodeRowMemoLine(
+function TInspector.TryGetCodeRowMemoLine(const AItem: TJvCustomInspectorItem;
   out AMemoLine: Integer): Boolean;
 { Fails for the rows with the Parameters and Locals labels, and for Result rows }
 begin
   AMemoLine := -1;
-  const Item = FJvInspector.Selected;
   var Row: TInspectorRow;
-  if (Item = nil) or not TryGetRow(Item, Row) or (Row.Kind <> rkCode) or
+  if (AItem = nil) or not TryGetRow(AItem, Row) or (Row.Kind <> rkCode) or
      FRebuildPending or (FLiveCodeSection = nil) or
      not FLiveCodeSection.Valid then
     Exit(False);
@@ -828,7 +828,7 @@ begin
 
   { For [Code] simply go to the line without selecting anything }
   var MemoLine: Integer;
-  if TryGetSelectedCodeRowMemoLine(MemoLine) then begin
+  if TryGetCodeRowMemoLine(FJvInspector.Selected, MemoLine) then begin
     { Also see IDE.Navigator's GoToLine }
     Memo.EnsurePositionInViewVertically(Memo.GetPositionFromLine(MemoLine));
     Memo.CaretLine := MemoLine;
@@ -1470,6 +1470,10 @@ procedure TInspector.UpdateFromCaret(const AForceRebuildNow: Boolean);
         function(const Left, Right: TJvCustomInspectorItem): Integer
         begin
           Result := CompareText(Left.DisplayName, Right.DisplayName);
+          var LeftLine, RightLine: Integer;
+          if (Result = 0) and TryGetCodeRowMemoLine(Left, LeftLine) and
+             TryGetCodeRowMemoLine(Right, RightLine) then
+            Result := LeftLine - RightLine; { Sort by declaration order }
         end));
   end;
 

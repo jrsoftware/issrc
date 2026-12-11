@@ -78,6 +78,13 @@ uses
 const
   RebuildTimerID = 1;
 
+function CompareRoutineItems(List: TStringList; Index1, Index2: Integer): Integer;
+begin
+  Result := CompareText(List[Index1], List[Index2]);
+  if Result = 0 then
+    Result := Integer(List.Objects[Index1]) - Integer(List.Objects[Index2]); { Sort by declaration order }
+end;
+
 { TNavigator }
 
 constructor TNavigator.Create(const AComboBox, AComboBox2: TComboBox;
@@ -492,17 +499,15 @@ begin
         const Routines = TStringList.Create;
         try
           if FLiveCodeSection <> nil then begin
-            for var I := 0 to FLiveCodeSection.Section.RoutineCount-1 do begin
-              const Routine = FLiveCodeSection.Section.Routines[I];
-              if Routine.BodilessType = btForward then
-                Routines.AddObject(Routine.Name + ' (forward)', TObject(I)) { Do not localize }
-              else
-                Routines.AddObject(Routine.Name, TObject(I));
-            end;
-            if FSortRoutines then begin
-              Routines.UseLocale := False;
-              Routines.Sort;
-            end;
+            const Section = FLiveCodeSection.Section;
+            for var I := 0 to Section.RoutineCount-1 do
+              Routines.AddObject(Section.Routines[I].Name, TObject(I));
+            if FSortRoutines then
+              Routines.CustomSort(CompareRoutineItems);
+            { After sorting, so that the sort compares the plain names }
+            for var I := 0 to Routines.Count-1 do
+              if Section.Routines[Integer(Routines.Objects[I])].BodilessType = btForward then
+                Routines[I] := Routines[I] + ' (forward)'; { Do not localize }
           end;
           SetComboBoxItems(FComboBox2, Routines, Routines.IndexOfObject(TObject(NewRoutineIndex)));
         finally

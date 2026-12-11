@@ -15,7 +15,7 @@ uses
   IDE.LocalizeFunc;
 
 const
-  ItalianIDETranslations: array [0..1016] of TTranslationPair = (
+  ItalianIDETranslations: array [0..1019] of TTranslationPair = (
     (English: 'Command-line usage:'; Localized: 'Uso della riga di comando:'),
     (English: 'Examples:'; Localized: 'Esempi:'),
     (English: 'script file'; Localized: 'file di script'),
@@ -394,9 +394,11 @@ const
     (English: 'Follow cursor'; Localized: 'Segui il cursore'),
     (English: 'Quote new directive values'; Localized: 'Racchiudi tra virgolette i nuovi valori delle direttive'),
     (English: 'Quote new parameter values'; Localized: 'Racchiudi tra virgolette i nuovi valori dei parametri'),
+    (English: 'Sort [Code] declarations alphabetically'; Localized: 'Ordina alfabeticamente le dichiarazioni di [Code]'),
     (English: '&Help'; Localized: '&Guida'),
     (English: 'Always show slider'; Localized: 'Mostra sempre il dispositivo di scorrimento'),
     (English: 'Show on left'; Localized: 'Mostra a sinistra'),
+    (English: 'Sort [Code] routines alphabetically'; Localized: 'Ordina alfabeticamente le routine di [Code]'),
     (English: '&Build'; Localized: '&Compilazione'),
     (English: '&Compile'; Localized: '&Compila'),
     (English: 'S&top Compile'; Localized: '&Interrompi compilazione'),
@@ -492,6 +494,7 @@ const
     (English: 'Show whitespace'; Localized: 'Mostra spazi vuoti'),
     (English: 'Smart Home key'; Localized: 'Tasto Home intelligente'),
     (English: ' Minimap '; Localized: ' Minimappa '),
+    (English: ' Navigator '; Localized: ' Navigatore '),
     (English: '&Associate .%1 files with this compiler'; Localized: 'Associa i file .%1 a &questo compilatore'),
     (English: '&Windows registry file (.%1) to import:'; Localized: 'File di registro di &Windows (.%1) da importare:'),
     (English: 'B&rowse...'; Localized: '&Sfoglia...'),
