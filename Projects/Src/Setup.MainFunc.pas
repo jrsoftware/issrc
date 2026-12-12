@@ -3186,7 +3186,8 @@ begin
       LogFilename := '';
     end else if SameText(ParamName, '/Log=') then begin
       EnableLogging := True;
-      LogFilename := ParamValue;
+      if not PathExpand(ParamValue, LogFilename) then
+        LogFilename := ParamValue;
     end else if SameText(ParamName, '/Silent') then
       InitSilent := True
     else if SameText(ParamName, '/VerySilent') then
