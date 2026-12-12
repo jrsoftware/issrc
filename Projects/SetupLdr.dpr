@@ -393,7 +393,7 @@ begin
           'Specifies a custom exit code that Setup is to return when the system needs to be restarted.' + SNewLine +
           '/CLOSEAPPLICATIONS, /NOCLOSEAPPLICATIONS' + SNewLine +
           'Instructs Setup to attempt closing applications using files that need to be updated, or prevents it from doing so.' + SNewLine +
-          '/FORCECLOSEAPPLICATIONS, /FORCENOCLOSEAPPLICATIONS' + SNewLine +
+          '/FORCECLOSEAPPLICATIONS, /NOFORCECLOSEAPPLICATIONS' + SNewLine +
           'Instructs Setup to force close when closing applications, or prevents it from doing so.' + SNewLine +
           '/LOGCLOSEAPPLICATIONS' + SNewLine +
           'Instructs Setup to create extra logging when closing applications for debugging purposes.' + SNewLine +
