@@ -159,7 +159,7 @@ done
 # first capture starts. The filter also ignores the flushing, but only for the
 # operations it lists.
 curl -LO https://download.sysinternals.com/files/ProcessMonitor.zip
-unzip -o ProcessMonitor.zip Procmon.exe
+"/c/Program Files/7-Zip/7z.exe" e -y ProcessMonitor.zip Procmon.exe
 # Make sure Microsoft signed Procmon before running it elevated
 if ! powershell -command '$signature = Get-AuthenticodeSignature .\Procmon.exe; if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notlike "CN=Microsoft Corporation,*") { exit 1 }'
 then
