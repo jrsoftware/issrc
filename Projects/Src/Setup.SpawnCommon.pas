@@ -12,7 +12,7 @@ unit Setup.SpawnCommon;
 interface
 
 uses
-  Windows, Messages, SHA256;
+  Windows, Messages, SHA256, Shared.Struct;
 
 const
   { Spawn client -> spawn server messages }
@@ -29,7 +29,7 @@ type
   PSpawnServerSharedMemory = ^TSpawnServerSharedMemory;
   TSpawnServerSharedMemory = record
   public const
-    ExpectedVersionNumber = {$IFNDEF WIN64} - {$ENDIF} 100;
+    ExpectedVersionNumber = {$IFNDEF WIN64} - {$ENDIF} SetupBinVersion;
     ObjectNamePrefix = 'Local\InnoSetupSpawnSharedMemory-';
     ExtraReservedSize = $10000;
   public type
@@ -55,6 +55,31 @@ type
     end;
     function TryChangeLockState(const AFromState, AToState: TLockState): TLockState;
   end;
+
+  { LockState combines a lock and state tracker:
+    - TryChangeLockState is used to conditionally assign a new state. Never
+      assign to LockState directly.
+    - The state only moves forward, except when wrapping around from
+      smsClientHandlingResult to smsFree. States are never skipped.
+    - In "unlocked" states (see table below), writing/reading LockedFields is
+      prohibited. In states where the lock is owned by the "client" or
+      "server", the client or server has exclusive access to LockedFields.
+    - State advancements are fenced / sequentially consistent. When moving to
+      an unlocked state, any changes to LockedFields by the current side are
+      made visible first. When moving to a locked state, the current side is
+      guaranteed to see the other side's prior changes to LockedFields.
+
+    LockState states:
+
+       State                   | State set by | Lock owned by
+      -------------------------+--------------+---------------
+       smsFree                 | client       | unlocked
+       smsClientPreparing      | client       | client
+       smsHandOffToServer      | client       | unlocked
+       smsServerProcessing     | server       | server
+       smsHandBackToClient     | server       | unlocked
+       smsClientHandlingResult | client       | client
+  }
 
 implementation
 
