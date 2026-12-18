@@ -41,13 +41,13 @@ type
     StructSize: UInt32;
     VersionNumber: Int32;
     [volatile] ServerWnd, FirstProcessWnd, ClientWakeWnd: UInt32;  { HWND }
-    [volatile] ClientConnected: LongBool;
-    [volatile] ExitNowRequested: LongBool;
+    [volatile] ClientConnected: ByteBool;
+    [volatile] ExitNowRequested: ByteBool;
     [volatile] ExitNowExitCode: DWORD;
     [volatile] LockState: TLockState;
     LockedFields: record
       [volatile] RequestResult: TRequestResult;
-      [volatile] ExecResult: Boolean;
+      [volatile] ExecResult: ByteBool;
       [volatile] ExecResultCode: DWORD;
       [volatile] DataSize: UInt32;
       [volatile] DataHash: TSHA256Digest;

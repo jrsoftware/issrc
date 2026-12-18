@@ -34,7 +34,7 @@ function StopSpawnServerProcess(const AExitCode: DWORD): Boolean;
 implementation
 
 uses
-  Classes, Forms, SHA256, Setup.SpawnCommon;
+  Classes, Forms, PathFunc, SHA256, Setup.SpawnCommon;
 
 var
   SpawnServerSharedMemory: PSpawnServerSharedMemory;
@@ -48,6 +48,8 @@ procedure WriteStringToStream(const M: TMemoryStream; const Value: String);
 var
   Len: Integer;
 begin
+  if PathPos(#0, Value) <> 0 then
+    InternalError('WriteStringToStream: String contains null character');
   Len := Length(Value);
   if Len > $7FFE then  { Maximum length of NT UNICODE_STRING }
     InternalError('WriteStringToStream: Length limit exceeded');
@@ -274,7 +276,7 @@ begin
     if (SM.StructSize <> SizeOf(SM^)) or
        (SM.VersionNumber <> SM.ExpectedVersionNumber) then
       InternalError('InitializeSpawnClient: Wrong size or version');
-    if AtomicCmpExchange(Integer(SM.ClientConnected), 1, 0) <> 0 then
+    if AtomicCmpExchange(Byte(SM.ClientConnected), 1, 0) <> 0 then  { Full barrier }
       InternalError('InitializeSpawnClient: Client already connected');
     SM.ClientWakeWnd := UInt32(Application.Handle);
   except
@@ -309,7 +311,9 @@ begin
   end;
 
   SpawnServerSharedMemory.ExitNowExitCode := AExitCode;
-  AtomicExchange(Integer(SpawnServerSharedMemory.ExitNowRequested), Ord(True));
+  MemoryBarrier;
+  SpawnServerSharedMemory.ExitNowRequested := True;
+  MemoryBarrier;
 
   { Post a message to wake the server's RespawnProcess function from a
     waiting-for-message state so that it re-checks ExitNowRequested.

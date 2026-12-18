@@ -61,13 +61,6 @@ function ConvertStringSecurityDescriptorToSecurityDescriptor(
   var SecurityDescriptor: Pointer; SecurityDescriptorSize: PULONG): BOOL; stdcall;
   external advapi32 name 'ConvertStringSecurityDescriptorToSecurityDescriptorW';
 
-function AtomicReadBool(var ATarget: LongBool): LongBool;
-{ Reads the most up-to-date value of ATarget (not a stale cached value), with
-  full memory barrier }
-begin
-  Integer(Result) := AtomicCmpExchange(Integer(ATarget), -2, -2);
-end;
-
 procedure ProcessMessagesProc;
 begin
   Application.ProcessMessages;
@@ -97,7 +90,7 @@ end;
 
 function ExtractString(var Data: TPtrAndSize; var Value: String): Boolean;
 var
-  Len: Longint;
+  Len: Integer;
   P: Pointer;
 begin
   Result := ExtractInteger(Data, Len);
@@ -106,8 +99,10 @@ begin
       Result := False
     else begin
       Result := ExtractBytes(Data, Cardinal(Len) * SizeOf(Value[1]), P);
-      if Result then
+      if Result then begin
         SetString(Value, PChar(P), Len);
+        Result := (PathPos(#0, Value) = 0);
+      end;
     end;
   end;
 end;
@@ -274,10 +269,13 @@ begin
     var WaitResult: DWORD;
     repeat
       ProcessMessagesProc;
-      if Assigned(ASpawnServer) and
-         AtomicReadBool(ASpawnServer.FSharedMemory.ExitNowRequested) then begin
-        DWORD(AExitCode) := ASpawnServer.FSharedMemory.ExitNowExitCode;
-        Exit;
+      if Assigned(ASpawnServer) then begin
+        MemoryBarrier;
+        if ASpawnServer.FSharedMemory.ExitNowRequested then begin
+          MemoryBarrier;
+          DWORD(AExitCode) := ASpawnServer.FSharedMemory.ExitNowExitCode;
+          Exit;
+        end;
       end;
       WaitResult := MsgWaitForMultipleObjects(1, ProcessHandle, False,
         INFINITE, QS_ALLINPUT);
@@ -388,11 +386,10 @@ constructor TSpawnServer.Create(const AClientRequiresAdmin: Boolean);
     AppendAllowACE(StringSD, 'SY', FILE_MAP_ALL_ACCESS);  { SYSTEM }
     AppendAllowACE(StringSD, 'BA', FILE_MAP_ALL_ACCESS);  { Administrators }
     if not IsAdminLoggedOn and not AClientRequiresAdmin then begin
-      var CurrentUserSid := GetCurrentUserSid;
-      { We don't expect GetCurrentUserSid to ever fail, but fall back to
-        "Owner Rights" if it does }
+      const CurrentUserSid = GetCurrentUserSid;
+      { We don't expect GetCurrentUserSid to ever fail }
       if CurrentUserSid = '' then
-        CurrentUserSid := 'OW';
+        RaiseFunctionFailedError('GetCurrentUserSid');
       AppendAllowACE(StringSD, CurrentUserSid, FILE_MAP_WRITE);
     end;
 
@@ -419,6 +416,11 @@ constructor TSpawnServer.Create(const AClientRequiresAdmin: Boolean);
 
     var FailureCount := 0;
     while True do begin
+      { Generate a very unique and unpredictable object name, mainly to avoid
+        collisions with existing/planted symbolic links. (Unprivileged
+        processes are able to create symbolic links in their session's
+        BaseNamedObjects directory, and there's apparently no way to prevent
+        CreateFileMapping from following them.) }
       FSharedMemoryID := '';
       for var I := 0 to 2 do
         FSharedMemoryID := FSharedMemoryID +
@@ -574,7 +576,8 @@ begin
           keep our handle to the file mapping object open. This should be the
           last handle to the object, so closing it will remove the named entry
           from Object Manager's BaseNamedObjects directory. }
-        if AtomicReadBool(FSharedMemory.ClientConnected) then
+        MemoryBarrier;
+        if FSharedMemory.ClientConnected then
           CloseHandleAndZero(FSharedMemoryMapping);
       end;
     WM_SpawnServer_ProcessRequest:
