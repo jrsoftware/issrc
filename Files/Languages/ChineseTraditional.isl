@@ -47,8 +47,8 @@ ErrorTitle=錯誤
 
 ; *** SetupLdr messages
 SetupLdrStartupMessage=這將會安裝 %1。您想要繼續嗎?
-LdrCannotCreateTemp=無法建立暫存檔案。安裝程式將會結束
-LdrCannotExecTemp=無法執行暫存檔案。安裝程式將會結束
+LdrCannotCreateTemp=無法建立暫存檔案。安裝程式已中止
+LdrCannotExecTemp=無法執行暫存檔案。安裝程式已中止
 HelpTextNote=
 
 ; *** Startup error messages
@@ -71,8 +71,8 @@ SetupAppRunningError=安裝程式偵測到 %1 正在執行。%n%n請立即關閉
 UninstallAppRunningError=解除安裝程式偵測到 %1 正在執行。%n%n請立即關閉它的所有執行個體，然後按一下 [確定] 繼續，或按一下 [取消] 離開。
 
 ; *** Startup questions
-PrivilegesRequiredOverrideTitle=選擇安裝程式安裝模式
-PrivilegesRequiredOverrideInstruction=選擇安裝模式
+PrivilegesRequiredOverrideTitle=選取安裝程式安裝模式
+PrivilegesRequiredOverrideInstruction=選取安裝模式
 PrivilegesRequiredOverrideText1=可以為所有使用者安裝 %1 (需要系統管理員權限)，或是僅為您安裝。
 PrivilegesRequiredOverrideText2=可以僅為您安裝 %1，或是為所有使用者安裝 (需要系統管理員權限)。
 PrivilegesRequiredOverrideAllUsers=為所有使用者安裝(&A)
@@ -186,8 +186,8 @@ NoUninstallWarningTitle=元件已存在
 NoUninstallWarning=安裝程式偵測到以下元件已經安裝在您的電腦上:%n%n%1%n%n取消選取這些元件將不會移除它們。%n%n您仍然要繼續嗎?
 ComponentSize1=%1 KB
 ComponentSize2=%1 MB
-ComponentsDiskSpaceGBLabel=目前的選擇需要至少 [gb] GB 磁碟空間。
-ComponentsDiskSpaceMBLabel=目前的選擇需要至少 [mb] MB 磁碟空間。
+ComponentsDiskSpaceGBLabel=目前選取的項目需要至少 [gb] GB 磁碟空間。
+ComponentsDiskSpaceMBLabel=目前選取的項目需要至少 [mb] MB 磁碟空間。
 
 ; *** "Select Additional Tasks" wizard page
 WizardSelectTasks=選取附加工作
@@ -258,7 +258,7 @@ InstallingLabel=請稍候，安裝程式正在將 [name] 安裝到您的電腦�
 ; *** "Setup Completed" wizard page
 FinishedHeadingLabel=正在完成 [name] 安裝程式
 FinishedLabelNoIcons=安裝程式已經將 [name] 安裝在您的電腦上。
-FinishedLabel=安裝程式已經將 [name] 安裝在您的電腦中，您可以選擇程式的捷徑來執行該應用程式。
+FinishedLabel=安裝程式已經將 [name] 安裝在您的電腦中，您可以選取程式的捷徑來執行該應用程式。
 ClickFinish=按一下 [完成] 以結束安裝程式。
 FinishedRestartLabel=要完成 [name] 的安裝，安裝程式必須重新啟動您的電腦。您想要現在重新啟動電腦嗎?
 FinishedRestartMessage=要完成 [name] 的安裝，安裝程式必須重新啟動您的電腦。%n%n您想要現在重新啟動電腦嗎?
@@ -279,11 +279,11 @@ SelectDirectoryLabel=請指定下一張磁片的位置。
 
 ; *** Installation phase messages
 SetupAborted=安裝沒有完成。%n%n請更正問題後再次執行安裝程式。
-AbortRetryIgnoreSelectAction=選擇操作
+AbortRetryIgnoreSelectAction=選取操作
 AbortRetryIgnoreRetry=重試(&T)
 AbortRetryIgnoreIgnore=略過錯誤並繼續(&I)
 AbortRetryIgnoreCancel=取消安裝
-RetryCancelSelectAction=選擇操作
+RetryCancelSelectAction=選取操作
 RetryCancelRetry=重試(&T)
 RetryCancelCancel=取消
 
@@ -333,12 +333,12 @@ ExistingFileReadOnly2=無法取代現有檔案，因為檔案已標示為唯讀�
 ExistingFileReadOnlyRetry=移除唯讀屬性並重試(&R)
 ExistingFileReadOnlyKeepExisting=保留現有檔案(&K)
 ErrorReadingExistingDest=讀取現有檔案時發生錯誤:
-FileExistsSelectAction=選擇操作
+FileExistsSelectAction=選取操作
 FileExists2=檔案已存在。
 FileExistsOverwriteExisting=覆寫現有檔案(&O)
 FileExistsKeepExisting=保留現有檔案(&K)
 FileExistsOverwriteOrKeepAll=對下次衝突執行相同操作(&D)
-ExistingFileNewerSelectAction=選擇操作
+ExistingFileNewerSelectAction=選取操作
 ExistingFileNewer2=現有檔案比安裝程式嘗試安裝的檔案還新。
 ExistingFileNewerOverwriteExisting=覆寫現有檔案(&O)
 ExistingFileNewerKeepExisting=保留現有檔案 (建議選項)(&K)
@@ -386,7 +386,7 @@ UninstallDataCorrupted=檔案「%1」已經損毀，無法解除安裝。
 
 ; *** Uninstallation phase messages
 ConfirmDeleteSharedFileTitle=移除共用檔案
-ConfirmDeleteSharedFile2=系統顯示下列共用檔案已不再有任何程式使用，您要移除此共用檔案嗎?%n%n如果您移除了以上檔案但仍有程式需要使用它，可能造成這些程式無法正常執行，因此您若無法確定請選擇 [否]。保留此檔案在您的系統中不會造成任何損害。
+ConfirmDeleteSharedFile2=系統顯示下列共用檔案已不再有任何程式使用，您要移除此共用檔案嗎?%n%n如果您移除了此檔案但仍有程式需要使用它，可能造成這些程式無法正常執行，因此您若無法確定請選擇 [否]。保留此檔案在您的系統中不會造成任何損害。
 SharedFileNameLabel=檔案名稱:
 SharedFileLocationLabel=位置:
 WizardUninstalling=解除安裝狀態
