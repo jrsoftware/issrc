@@ -1314,7 +1314,7 @@ begin
         Dec(I);
         Delete(Result, I, 4);
         { Unlike StripHotkey also remove a space in front of the access key,
-          used by for example Chinese Traditional }
+          used by for example older Chinese Traditional translations }
         if (I > LookBehindStopIndex) and (Result[I-1] = ' ') then begin
           Dec(I);
           Delete(Result, I, 1);
