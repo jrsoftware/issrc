@@ -72,7 +72,6 @@ var
   SetupLdrOriginalFilename: String;
   SetupLdrOffset0, SetupLdrOffset1: Int64;
   SetupLdrWnd: HWND;
-  SetupFirstProcessWnd: HWND;
   InitLang: String;
   InitDir, InitProgramGroup: String;
   InitLoadInf, InitSaveInf: String;
@@ -2654,9 +2653,9 @@ begin
   end;
 end;
 
-procedure RespawnSetupElevated(const AParams: String);
-{ Starts a new, elevated Setup(Ldr) process and waits until it terminates.
-  Does not return; either calls Halt or raises an exception. }
+procedure RespawnSetupProcess(const AElevate: Boolean; const AParams: String);
+{ Starts a new, possibly elevated Setup(Ldr) process and waits until it
+  terminates. Does not return; either calls Halt or raises an exception. }
 var
   Cancelled: Boolean;
   Server: TSpawnServer;
@@ -2666,15 +2665,13 @@ var
 begin
   Cancelled := False;
   try
-    Server := TSpawnServer.Create;
+    Server := TSpawnServer.Create(SetupHeader.PrivilegesRequired = prAdmin);
     try
-      var FirstWnd := SetupLdrWnd;
-      if not SetupLdrMode then
-        FirstWnd := Server.Wnd;
-      { The UInt32 casts prevent sign extension }
-      RespawnSelfElevated(SetupLdrOriginalFilename,
-        Format('/SPAWNWND=$%x /FIRSTWND=$%x ', [UInt32(Server.Wnd), UInt32(FirstWnd)]) +
-        AParams, Server, RespawnResults.ExitCode);
+      if SetupLdrMode then
+        Server.FirstProcessWnd := SetupLdrWnd;
+      RespawnProcess(AElevate, SetupLdrOriginalFilename,
+        Format('/SPAWNSM="%s" ', [Server.SharedMemoryID]) + AParams,
+        Server, RespawnResults.ExitCode);
     finally
       Server.Free;
     end;
@@ -2935,6 +2932,40 @@ var
       ((shRedirectionGuard in SetupHeader.Options) and not InitNoRedirectionGuard);
   end;
 
+  function ShouldRespawnSetupProcess(out ANeedToElevate: Boolean): Boolean;
+  begin
+    ANeedToElevate := True;
+    if NeedToRespawnSelfElevated(not (SetupHeader.PrivilegesRequired in [prNone, prLowest]),
+       SetupHeader.PrivilegesRequired <> prLowest) then
+      Exit(True);
+
+    { We don't need to elevate when PrivilegesRequired=lowest, or when
+      PrivilegesRequired=none and the user doesn't have a split token, or when
+      this process is already elevated. In these cases, if Setup is going to
+      be enabling RedirectionGuard, then we still respawn (without elevation)
+      so that Setup can launch "runasoriginaluser" processes without them
+      inheriting Setup's RedirectionGuard mode. This process, which will be
+      the spawn server process, doesn't enable RedirectionGuard on itself (but
+      could possibly inherit an enabled state from an ancestor process).
+      We respawn even on Windows versions without RedirectionGuard support,
+      because we prefer not taking different code paths on different
+      Windows versions. }
+    if ShouldEnableRedirectionGuard then begin
+      { Don't respawn when SetupLdrMode=False and the EXE has an .e32/.e64
+        extension, because that indicates the Setup project is being run under
+        the Delphi debugger }
+      const ExeExtension = PathExtractExt(SetupLdrOriginalFilename);
+      const HasDebugExtension =
+        SameText(ExeExtension, '.e32') or SameText(ExeExtension, '.e64');
+      if SetupLdrMode or not HasDebugExtension then begin
+        ANeedToElevate := False;
+        Exit(True);
+      end;
+    end;
+
+    Result := False;
+  end;
+
   function HandleInitPassword(const NeedPassword: Boolean): Boolean;
   { Handles InitPassword and returns the updated value of NeedPassword }
   { Also see WizardForm.CheckPassword }
@@ -3178,6 +3209,7 @@ begin
   EnableLogging := False;
   WantToSuppressMsgBoxes := False;
   DebugServerWnd := 0;
+  var SpawnServerSharedMemoryID: String;
   for var I := StartParam to NewParamCount do begin
     SplitNewParamStr(I, ParamName, ParamValue);
     ParamIsAutomaticInternal := False;
@@ -3247,13 +3279,10 @@ begin
       WantToSuppressMsgBoxes := True
     else if SameText(ParamName, '/DETACHEDMSG') then { for debugging }
       DetachedUninstMsgFile := True
-    else if SameText(ParamName, '/SPAWNWND=') then begin
-      ParamIsAutomaticInternal := True; { sent by RespawnSetupElevated }
+    else if SameText(ParamName, '/SPAWNSM=') then begin
+      ParamIsAutomaticInternal := True; { sent by RespawnSetupProcess }
       IsRespawnedProcess := True;
-      InitializeSpawnClient(StrToWnd(ParamValue));
-    end else if SameText(ParamName, '/FIRSTWND=') then begin
-      ParamIsAutomaticInternal := True; { sent by RespawnSetupElevated }
-      SetupFirstProcessWnd := StrToWnd(ParamValue);
+      SpawnServerSharedMemoryID := UpperCase(ParamValue);
     end else if SameText(ParamName, '/DebugSpawnServer') then { for debugging }
       EnterSpawnServerDebugMode  { does not return }
     else if SameText(ParamName, '/DEBUGWND=') then begin
@@ -3422,22 +3451,23 @@ begin
         end
         else
           Initialize64BitInstallMode(False);
-          
+
         HandlePrivilegesRequiredOverrides(ExtraRespawnParam);
 
-        { Start a new, elevated Setup(Ldr) process if needed }
+        { Start a new, possibly elevated Setup(Ldr) process if needed }
+        var RespawnElevated: Boolean;
         if not IsRespawnedProcess and
-           NeedToRespawnSelfElevated(not (SetupHeader.PrivilegesRequired in [prNone, prLowest]),
-             SetupHeader.PrivilegesRequired <> prLowest) then begin
+           ShouldRespawnSetupProcess(RespawnElevated) then begin
           FreeAndNil(Reader);
           FreeAndNil(SetupFile);
           RespawnParams := GetCmdTailEx(StartParam);
           if ExtraRespawnParam <> '' then
-            RespawnParams := RespawnParams + ' ' + ExtraRespawnParam;
-          RespawnSetupElevated(RespawnParams);
-          { Note: RespawnSetupElevated does not return; it either calls Halt
+            RespawnParams := ExtraRespawnParam + ' ' + RespawnParams;
+          RespawnSetupProcess(RespawnElevated, RespawnParams);
+          { Note: RespawnSetupProcess does not return; it either calls Halt
             or raises an exception. }
         end;
+        UnsetRespawnBlockEnvironmentVariable;
 
         { Application.Handle is now known to be the main window. Set the shutdown block reason. }
         ShutdownBlockReasonCreate(Application.Handle, SetupMessages[msgWizardInstalling]);
@@ -3628,6 +3658,11 @@ begin
   { Init main constants, not depending on GetShellFolderPath. This also
     initializes the Setup.PathRedir unit. }
   InitMainNonGetShellFolderPathConstsAndPathRedir;
+
+  { Initialize spawn client. Needs to be ordered after the privilege check
+    since the shared memory file mapping object may be DACLed admin-only. }
+  if IsRespawnedProcess then
+    InitializeSpawnClient(SpawnServerSharedMemoryID);
 
   { Create temporary directory }
   CreateTempInstallDir;
@@ -3906,14 +3941,14 @@ end;
 
 procedure DeinitSetup(const AllowCustomSetupExitCode: Boolean);
 
-  procedure StopNonElevatedSetupProcesses;
+  procedure StopFirstSetupProcesses;
   begin
     var ProcessHandle: THandle := 0;
     try
-      { The "first process" is usually the non-elevated SetupLdr process, but
-        if UseSetupLdr=no, it's the non-elevated Setup process. }
+      { The "first process" is usually the first SetupLdr process, but
+        if UseSetupLdr=no, it's the first Setup process. }
       var PID: DWORD;
-      if GetWindowThreadProcessId(SetupFirstProcessWnd, PID) = 0 then
+      if GetWindowThreadProcessId(GetSpawnServerFirstProcessWnd, PID) = 0 then
         LogWithLastError('Failed to get PID of first process.')
       else begin
         ProcessHandle := OpenProcess(SYNCHRONIZE, False, PID);
@@ -3921,9 +3956,9 @@ procedure DeinitSetup(const AllowCustomSetupExitCode: Boolean);
           LogWithLastError('Failed to open handle to first process.');
       end;
 
-      { Tell the non-elevated Setup process (which hosts the spawn server) to
+      { Tell the first Setup process (which hosts the spawn server) to
         exit now, instead of waiting for its child process to terminate. Once
-        it does, the non-elevated SetupLdr process (if UseSetupLdr=yes) will
+        it does, the first SetupLdr process (if UseSetupLdr=yes) will
         also exit. }
       LogFmt('Instructing parent Setup process to exit with exit code %d.',
         [SetupExitCode]);
@@ -4017,7 +4052,7 @@ begin
     { On Windows Server, by default, a process can only initiate a restart if
       it has the Administrators group in its access token. So we have to
       initiate the restart from one of our elevated processes. But first, we
-      need to stop the non-elevated processes to ensure they don't try to
+      need to stop the first Setup processes to ensure they don't try to
       block the shutdown, and also to keep them from being terminated
       uncleanly by Windows (which could leave behind temporary files).
 
@@ -4028,7 +4063,7 @@ begin
       default, UAC is disabled on the built-in Administrator account). }
     if IsSpawnServerPresent then begin
       Log('Need to stop other Setup processes before restarting Windows.');
-      StopNonElevatedSetupProcesses;
+      StopFirstSetupProcesses;
     end;
 
     Log('Restarting Windows.');
