@@ -702,13 +702,13 @@ var
         end;
     end;
     try
-      ListBox.TopIndex := ListBox.Items.AddObject(S, AObject);
+      ListBox.Items.AddObject(S, AObject);
     except
       on EOutOfResources do begin
         ListBox.Clear;
         ListBox.ScrollWidth := 0;
         ListBox.Items.Add(SLitStatusEventPrefix + LFmtMessage(SCompilerStatusReset));
-        ListBox.TopIndex := ListBox.Items.AddObject(S, AObject);
+        ListBox.Items.AddObject(S, AObject);
       end;
     end;
     var ScrollWidth: Integer;
@@ -728,7 +728,8 @@ var
   LineStart, I: Integer;
   LastWasCR: Boolean;
 begin
-  GetLocalTime(ST);
+  if Prefix = alpTimestamp then
+    GetLocalTime(ST);
   LineNumber := 0;
   if LineBreaks then begin
     LineStart := 1;
@@ -752,6 +753,9 @@ begin
     AddLine(Copy(S, LineStart, Maxint));
   end else
     AddLine(S);
+  { Scroll to the bottom *after* the ScrollWidth updates, because they may
+    have shown a horizontal scroll bar over the last item }
+  ListBox.TopIndex := ListBox.Items.Count-1;
 end;
 
 procedure UpdateAddedLinesScrollWidth(const ListBox: TListBox; const Prefix: TAddLinesPrefix; const PrefixParam: Integer);
