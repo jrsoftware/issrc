@@ -3937,6 +3937,7 @@ begin
       FMinimap.SetBounds(FActiveMemo.Left + FActiveMemo.ClientWidth -
         GetVScrollWidthIfHidden(FActiveMemo) - MinimapWidth, FActiveMemo.Top,
           MinimapWidth, FActiveMemo.ClientHeight);
+    FMinimap.ShowShadow := not FOptions.MinimapShowOnLeft and not FOptions.WordWrap;
     FMinimap.SyncScrollPosition;
   end;
 end;

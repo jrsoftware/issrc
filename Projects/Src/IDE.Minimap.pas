@@ -46,6 +46,7 @@ type
       FLastLineCount: Integer;
       FLastSliderRect: TRect;
       FMemo: TIDEScintEdit;
+      FShowShadow: Boolean;
       procedure CMMouseEnter(var Message: TMessage); message CM_MOUSEENTER;
       procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
       class function GetDisplayLines(const Edit: TScintEdit;
@@ -59,6 +60,7 @@ type
       function IsSliderShown: Boolean;
       procedure SetAlwaysShowSlider(const Value: Boolean);
       procedure SetDocPointer;
+      procedure SetShowShadow(const Value: Boolean);
       procedure WMCaptureChanged(var Message: TMessage); message WM_CAPTURECHANGED;
       procedure WMPaint(var Message: TWMPaint); message WM_PAINT;
   protected
@@ -76,6 +78,7 @@ type
     procedure UpdateFont(const AFont: TFont);
     procedure UpdateThemeColorsAndStyleAttributes; override;
     property AlwaysShowSlider: Boolean read FAlwaysShowSlider write SetAlwaysShowSlider;
+    property ShowShadow: Boolean read FShowShadow write SetShowShadow;
   end;
 
 implementation
@@ -152,10 +155,16 @@ begin
   { Like VS Code, use 2 pixel wide change markers, not scaled for DPI }
   const ChangeHistoryWidth = 2 * 3; { SC_MARK_BAR shows a bar a third of its width }
   MarginWidth[mmChangeHistory] := ChangeHistoryWidth;
-  { Add a blank margin between the change history margin and the text.
-    Together with the previous call, this ensures a change marker has 2 blank
-    pixels before it and the rest after it, like VS Code. }
-  LeftBlankMarginWidth := MinimapGutterWidth - ChangeHistoryWidth;
+  { Use the icons margin as a 2 pixel blank margin before the change history
+    margin. The gutter is then these 2 blank pixels and 6 pixels from the change
+    history margin, which are 2 blank pixels, the 2 pixel change marker, and
+    2 more blank pixels. So it starts with 4 blank pixels, for the shadow. Can't
+    simply use LeftBlankMarginWidth because that creates blank pixels after the
+    margins. }
+  MarginType[mmIcons] := smtBack;
+  Call(SCI_SETMARGINMASKN, mmIcons, 0);
+  MarginWidth[mmIcons] := MinimapGutterWidth - ChangeHistoryWidth;
+  LeftBlankMarginWidth := 0;
 
   { Show change history as markers, but leave enabling it to the memo, because
     that's document-level. Must come before SetDocPointer, else this would
@@ -359,6 +368,14 @@ begin
   SetDocPointer;
 end;
 
+procedure TMinimap.SetShowShadow(const Value: Boolean);
+begin
+  if FShowShadow <> Value then begin
+    FShowShadow := Value;
+    Invalidate;
+  end;
+end;
+
 procedure TMinimap.SyncFolding;
 begin
   if (FMemo = nil) or not HandleAllocated then
@@ -529,6 +546,8 @@ procedure TMinimap.WMPaint(var Message: TWMPaint);
 { Paints Scintilla's content into a bitmap first, so we can make changes to it
   ourselves afterwards. Uses WM_PRINTCLIENT because Scintilla's own WM_PAINT
   ignores Message.DC and paints straight to the screen. }
+const
+  ShadowWidth = 4;
 
   procedure PrintClient(const DC: HDC);
   begin
@@ -579,6 +598,20 @@ procedure TMinimap.WMPaint(var Message: TWMPaint);
     finally
       DeleteDC(ColorDC);
     end;
+  end;
+
+  procedure DrawShadow(const DC: HDC);
+  const
+    { The 4 darkest columns of VS Code's shadow, see --vscode-shadow-md, used
+      by minimap-shadow-visible in minimap.css. Not scaled for DPI, like the
+      gutter the shadow is in. So our shadow is always 4 pixels. VS Code's
+      shadow is 6 pixels, scaled for DPI, because it's not in its unscaled
+      minimap gutter but part of its editor. }
+    ShadowAlphas: array[0..ShadowWidth-1] of Byte = (2, 4, 6, 8);
+  begin
+    const ShadowHeight = ClientHeight;
+    for var X := Low(ShadowAlphas) to High(ShadowAlphas) do
+      DrawAlphaRects(DC, [Bounds(X, 0, 1, ShadowHeight)], clBlack, ShadowAlphas[X]);
   end;
 
   function LineHasIndicator(const IndicatorNumber: TScintIndicatorNumber;
@@ -671,7 +704,10 @@ procedure TMinimap.WMPaint(var Message: TWMPaint);
       SliderAlpha := SliderAlphasDragging[Theme.Typ]
     else
       SliderAlpha := SliderAlphas[Theme.Typ, FHoveringSlider];
-    DrawAlphaRects(DC, [SliderRect], Theme.Colors[tcFore], SliderAlpha);
+    var DrawnSliderRect := SliderRect;
+    if FShowShadow then
+      DrawnSliderRect.Left := ShadowWidth;
+    DrawAlphaRects(DC, [DrawnSliderRect], Theme.Colors[tcFore], SliderAlpha);
   end;
 
   function PaintToBitmap(const DC: HDC): Boolean;
@@ -708,6 +744,8 @@ procedure TMinimap.WMPaint(var Message: TWMPaint);
             Color, ContrastBoosts[(Theme <> nil) and Theme.Dark]);
           { ^ Color could be the wrong background for lines with a line marker and
               for text with an indicator, but the effect is negligible }
+          if FShowShadow then
+            DrawShadow(MemoryDC);
           if (FMemo <> nil) and (Theme <> nil) then begin
             DrawLineHighlights(MemoryDC);
             if IsSliderShown then
