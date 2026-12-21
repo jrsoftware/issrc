@@ -133,8 +133,7 @@ function SetIniBool(const Section, Key: String; const Value: Boolean; const File
 procedure DeleteIniEntry(const Section, Key, Filename: String);
 procedure DeleteIniSection(const Section, Filename: String);
 function GetEnv(const EnvVar: String): String;
-function GetCmdTail: String;
-function GetCmdTailEx(StartIndex: Integer): String;
+function GetCmdTail(StartIndex: Integer = 1): String;
 function NewParamCount: Integer;
 function NewParamStr(Index: Integer): string;
 function AddQuotes(const S: String): String;
@@ -503,16 +502,7 @@ begin
     Inc(Result);
 end;
 
-function GetCmdTail: String;
-{ Returns all command-line parameters passed to the process as a single
-  string. }
-var
-  S: String;
-begin
-  Result := GetParamStr(GetCommandLine, S);
-end;
-
-function GetCmdTailEx(StartIndex: Integer): String;
+function GetCmdTail(StartIndex: Integer = 1): String;
 { Returns all command-line parameters passed to the process as a single
   string, starting with StartIndex (one-based). }
 var

@@ -3475,7 +3475,7 @@ begin
            ShouldRespawnSetupProcess(RespawnElevated) then begin
           FreeAndNil(Reader);
           FreeAndNil(SetupFile);
-          RespawnParams := GetCmdTailEx(StartParam);
+          RespawnParams := GetCmdTail(StartParam);
           if ExtraRespawnParam <> '' then
             RespawnParams := ExtraRespawnParam + ' ' + RespawnParams;
           RespawnSetupProcess(RespawnElevated, RespawnParams);
