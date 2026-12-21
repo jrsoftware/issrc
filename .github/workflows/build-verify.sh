@@ -70,15 +70,17 @@ verify_installer() {
   local escaped_output_path
   escaped_output_path="$(cygpath -aw Output | escape_for_pattern)"
   # Make sure the trace shows the installer opening itself and exiting, so the
-  # check can't pass on a trace without all of the installer's events
+  # check can't pass on a trace without all of the installer's events. Setup
+  # starts the installer a second time, because its RedirectionGuard setting
+  # is yes.
   if ! grep -q '"innosetup-'"$escaped_ver"'-'$arch'\.exe","[0-9]*","CreateFile","'"$escaped_output_path"'\\innosetup-'"$escaped_ver"'-'$arch'\.exe"' trace/$arch/procmon.csv
   then
     echo "::error::The trace doesn't show the $arch installer opening itself"
     exit 1
   fi
-  if ! grep -q '"innosetup-'"$escaped_ver"'-'$arch'\.exe","[0-9]*","Process Exit"' trace/$arch/procmon.csv
+  if test "$(grep -c '"innosetup-'"$escaped_ver"'-'$arch'\.exe","[0-9]*","Process Exit"' trace/$arch/procmon.csv)" != 2
   then
-    echo "::error::The trace doesn't show the $arch installer exiting"
+    echo "::error::The trace doesn't show the $arch installer exiting exactly twice"
     exit 1
   fi
   local ignore_previous_installer=()
@@ -111,23 +113,23 @@ verify_installer() {
 
   # Verify Setup
 
-  # Get Setup's folder from the event of Setup loading itself, and escape it
-  # for use in the patterns. Unlike the event of SetupLdr starting Setup, this
-  # event shows the folder in the same form as the file events: the long form,
-  # also when TEMP is an 8.3 path. This script runs elevated, so Setup doesn't
-  # respawn itself and the trace must have exactly one such event.
-  local escaped_setup_path
-  escaped_setup_path="$(sed -n 's/^.*"innosetup-'"$escaped_ver"'-'$arch'\.tmp","[0-9]*","Load Image","\([^"]*\)\\innosetup-'"$escaped_ver"'-'$arch'\.tmp",.*/\1/p' trace/$arch/procmon.csv | escape_for_pattern)"
-  if test "$(grep -c . <<<"$escaped_setup_path")" != 1
+  # Get Setup's folders from the events of Setup loading itself, and escape
+  # them for use in the patterns. Unlike the event of SetupLdr starting Setup,
+  # this event shows the folder in the same form as the file events: the long
+  # form, also when TEMP is an 8.3 path. Each of the two installer processes
+  # extracts Setup to its own folder.
+  local escaped_setup_paths
+  escaped_setup_paths="$(sed -n 's/^.*"innosetup-'"$escaped_ver"'-'$arch'\.tmp","[0-9]*","Load Image","\([^"]*\)\\innosetup-'"$escaped_ver"'-'$arch'\.tmp",.*/\1/p' trace/$arch/procmon.csv | escape_for_pattern)"
+  if test "$(grep -c . <<<"$escaped_setup_paths")" != 2
   then
-    echo "::error::The trace doesn't show the $arch Setup loading itself exactly once"
+    echo "::error::The trace doesn't show the $arch Setup loading itself exactly twice"
     exit 1
   fi
   # Make sure the trace shows Setup exiting, so the check can't pass on a trace
   # without all of Setup's events
-  if ! grep -q '"innosetup-'"$escaped_ver"'-'$arch'\.tmp","[0-9]*","Process Exit"' trace/$arch/procmon.csv
+  if test "$(grep -c '"innosetup-'"$escaped_ver"'-'$arch'\.tmp","[0-9]*","Process Exit"' trace/$arch/procmon.csv)" != 2
   then
-    echo "::error::The trace doesn't show the $arch Setup exiting"
+    echo "::error::The trace doesn't show the $arch Setup exiting exactly twice"
     exit 1
   fi
   # Copy all lines from the Procmon trace in procmon.csv to filtered-setup.csv,
@@ -135,12 +137,16 @@ verify_installer() {
   # 1. Access to Setup's .tmp file itself
   # 2. Access to its .tmp.Config file and culture folders, which Windows looks for
   # 3. Access to its resource modules, which Delphi looks for
-  # 4. Access outside Setup's folder
+  # 4. Access outside Setup's folders
   # Exceptions 1 to 3 only apply when the complete path matches.
-  sed -ne '/"'"$escaped_setup_path"'\\innosetup-'"$escaped_ver"'-'$arch'\.\(tmp\|tmp\.Config\|en-US\|en\|ENU\|EN\|nl-NL\|nl\|NLD\|NL\)"/d' \
-    -e '/"'"$escaped_setup_path"'\\\(en-US\|en\|nl-NL\|nl\)"/d' \
-    -e '/"'"$escaped_setup_path"'\\/p' \
-    trace/$arch/procmon.csv >trace/$arch/filtered-setup.csv
+  local escaped_setup_path
+  while IFS= read -r escaped_setup_path
+  do
+    sed -ne '/"'"$escaped_setup_path"'\\innosetup-'"$escaped_ver"'-'$arch'\.\(tmp\|tmp\.Config\|en-US\|en\|ENU\|EN\|nl-NL\|nl\|NLD\|NL\)"/d' \
+      -e '/"'"$escaped_setup_path"'\\\(en-US\|en\|nl-NL\|nl\)"/d' \
+      -e '/"'"$escaped_setup_path"'\\/p' \
+      trace/$arch/procmon.csv
+  done <<<"$escaped_setup_paths" >trace/$arch/filtered-setup.csv
   # Fail if the filter left any lines, and show them
   if test -s trace/$arch/filtered-setup.csv
   then
