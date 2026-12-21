@@ -1994,7 +1994,7 @@ GetDateTimeString(<str>'dd/mm/yyyy hh:nn:ss'</str>, <str>'-'</str>, <str>':'</st
       <function>
         <name>ExecAsOriginalUser</name>
         <prototype>function ExecAsOriginalUser(const Filename, Params, WorkingDir: String; const ShowCmd: Integer; const Wait: TExecWait; var ResultCode: Integer): Boolean;</prototype>
-        <description><p>Executes the specified executable or batch file, using the (normally non-elevated) credentials of the user that started Setup initially. See <isxfunc>Exec</isxfunc> and the <sn>[Run]</sn> section flag <tt>runasoriginaluser</tt> for more information.</p></description>
+        <description><p>Executes the specified executable or batch file, using the (normally non-elevated) credentials of the user that started Setup originally. See <isxfunc>Exec</isxfunc> and the <sn>[Run]</sn> section flag <tt>runasoriginaluser</tt> for more information.</p></description>
         <remarks><p>This function is not supported at uninstall time.</p>
 <p>In very unusual failure cases (e.g. if the initial Setup process died unexpectedly), it is possible for this function to raise an exception instead of just returning <tt>False</tt>.</p></remarks>
       </function>
@@ -2021,7 +2021,7 @@ GetDateTimeString(<str>'dd/mm/yyyy hh:nn:ss'</str>, <str>'-'</str>, <str>':'</st
       <function>
         <name>ShellExecAsOriginalUser</name>
         <prototype>function ShellExecAsOriginalUser(const Verb, Filename, Params, WorkingDir: String; const ShowCmd: Integer; const Wait: TExecWait; var ErrorCode: Integer): Boolean;</prototype>
-        <description><p>Opens the specified file or performs another action specified by <tt>Verb</tt>, using the (normally non-elevated) credentials of the user that started Setup initially. See <isxfunc>ShellExec</isxfunc> and the <sn>[Run]</sn> section flag <tt>runasoriginaluser</tt> for more information.</p></description>
+        <description><p>Opens the specified file or performs another action specified by <tt>Verb</tt>, using the (normally non-elevated) credentials of the user that started Setup originally. See <isxfunc>ShellExec</isxfunc> and the <sn>[Run]</sn> section flag <tt>runasoriginaluser</tt> for more information.</p></description>
         <remarks><p>This function is not supported at uninstall time.</p>
 <p>In very unusual failure cases (e.g. if the initial Setup process died unexpectedly), it is possible for this function to raise an exception instead of just returning <tt>False</tt>.</p>
 <p>Refer to the <extlink href="http://msdn.microsoft.com/en-us/library/windows/desktop/ms681381.aspx">system error codes on MSDN</extlink>.</p></remarks>
