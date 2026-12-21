@@ -406,8 +406,6 @@ constructor TSpawnServer.Create(const AClientRequiresAdmin: Boolean);
   end;
 
   procedure CreateSharedMemoryMapping(const ASecurityDescriptor: Pointer);
-  const
-    FiveDigitsRange = 36 * 36 * 36 * 36 * 36;
   begin
     var SecurityAttr: TSecurityAttributes;
     SecurityAttr.nLength := SizeOf(SecurityAttr);
@@ -421,10 +419,7 @@ constructor TSpawnServer.Create(const AClientRequiresAdmin: Boolean);
         processes are able to create symbolic links in their session's
         BaseNamedObjects directory, and there's apparently no way to prevent
         CreateFileMapping from following them.) }
-      FSharedMemoryID := '';
-      for var I := 0 to 2 do
-        FSharedMemoryID := FSharedMemoryID +
-          UIntToBase36Str(TStrongRandom.GenerateUInt32Range(FiveDigitsRange), 5);
+      FSharedMemoryID := GenerateRandomBase36Str(15);
 
       const ObjectName = TSpawnServerSharedMemory.ObjectNamePrefix +
         FSharedMemoryID;
