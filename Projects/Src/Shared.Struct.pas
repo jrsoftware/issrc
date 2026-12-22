@@ -17,7 +17,7 @@ uses
 
 const
   SetupTitle = 'Inno Setup';
-  SetupVersion = '7.2.0-preview-1';
+  SetupVersion = '7.2.0-preview-2';
   SetupBinVersion = (7 shl 24) + (2 shl 16) + (0 shl 8) + 1;
 
 type
