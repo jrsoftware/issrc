@@ -208,9 +208,6 @@ begin
   CreateMutex('Global\' + MutexName); { don't localize }
 end;
 
-var
-  InitialCurDir: String;
-
 procedure CheckParams;
 
   function LanguageTags: String;
@@ -301,8 +298,8 @@ begin
     end
     else if (S = '') or (S[1] = '/') or (S[1] = '-') or (CommandLineFilename <> '') then
       Error
-    else
-      CommandLineFilename := PathExpand(PathCombine(InitialCurDir, S));
+    else if not PathExpand(S, CommandLineFilename) then
+      CommandLineFilename := S;
     Inc(I);
   end;
   if (CommandLineCompile and CommandLineWizard) or
@@ -337,14 +334,15 @@ begin
   ReportMemoryLeaksOnShutdown := True;
   {$ENDIF}
 
-  InitialCurDir := GetCurrentDir;
-  if not SetCurrentDir(PathExtractDir(NewParamStr(0))) then
-    SetCurrentDir(GetSystemDir);
-
   SetAppUserModelID;
   CreateMutexes;
   Application.Initialize;
   CheckParams;
+
+  { Done after CheckParams because it expands the script filename }
+  if not SetCurrentDir(PathExtractDir(NewParamStr(0))) then
+    SetCurrentDir(GetSystemDir);
+
   RegisterApplicationRestart;
 
   if not CommandLineWizard then
