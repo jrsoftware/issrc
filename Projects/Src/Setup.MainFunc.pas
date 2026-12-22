@@ -750,7 +750,9 @@ begin
   InitPassword := GetIniString(Section, 'Password', InitPassword, FileName);
   InitRestartExitCode := GetIniInt(Section, 'RestartExitCode', InitRestartExitCode, 0, 0, FileName);
   WantToSuppressMsgBoxes := GetIniBool(Section, 'SuppressMsgBoxes', WantToSuppressMsgBoxes, FileName);
-  InitSaveInf := GetIniString(Section, 'SaveInf', InitSaveInf, FileName);
+  S := GetIniString(Section, 'SaveInf', InitSaveInf, FileName);
+  if not PathExpand(S, InitSaveInf) then
+    InitSaveInf := S;
 end;
 
 procedure SaveInf(const FileName: String);
