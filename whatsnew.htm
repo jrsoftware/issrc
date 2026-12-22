@@ -183,7 +183,7 @@ For conditions of distribution and use, see <tt><a href="files/is/license.txt">L
   </li>
   <li>The <tt>[Setup]</tt> section directives which take a color now accept all standard web color names defined by CSS, such as <tt>orange</tt> and <tt>cornflowerblue</tt>, as well as the short <tt>#<i>rgb</i></tt> form.</li>
   <li>Added support for <tt>.bmp</tt> files with an embedded color profile to Setup and Uninstall.</li>
-  <li>The <tt>{log}</tt> constant now always returns a full path, also when a relative file name is specified with Setup command-line parameter <tt>/LOG=</tt>, so it no longer depends on the current directory.</li>
+  <li>The <tt>{log}</tt> constant now always returns a full path, also when a relative file name is specified with Setup or Uninstall command-line parameter <tt>/LOG=</tt>, so it no longer depends on the current directory.</li>
   <li>Pascal Scripting:
   <ul>
     <li>Added new support function <tt>IsDotNetRuntimeInstalled</tt> to check if a .NET (formerly .NET Core) shared runtime, such as the .NET Desktop Runtime, is installed for a specific architecture.</li>
@@ -221,6 +221,7 @@ For conditions of distribution and use, see <tt><a href="files/is/license.txt">L
     <li>In both Setup and the Compiler IDE, checkboxes and radio buttons in lists could be clipped on the left when the first monitor wasn't the primary monitor and used a lower scaling than the primary monitor.</li>
     <li><tt>WizardStyle</tt> modifiers <tt>excludelightbuttons</tt> and <tt>excludelightcontrols</tt> didn't apply to some controls, such as the <i>Browse...</i> button on the <i>Select Start Menu Folder</i> page and, for <tt>excludelightcontrols</tt>, the progress bar (broken since 6.7.0).</li>
     <li>With <tt>WizardStyle</tt> modifier <tt>includetitlebar</tt>, the wizard and other windows were slightly too wide, leaving a gap on the right side.</li>
+    <li>A relative file name specified with Uninstall command-line parameter <tt>/LOG=</tt> was resolved against the system directory instead of the current directory.</li>
     <li>ISPP support function <tt>FileSize</tt> returned 0 for a directory and the size of the first matching file for a file name with wildcards, instead of -1 as documented, and 0 for a symbolic link, instead of the size of its target.</li>
     <li>The <tt><a href="https://raw.githubusercontent.com/jrsoftware/issrc/refs/heads/main/Examples/DownloadFiles.iss">DownloadFiles.iss</a></tt> and <tt><a href="https://raw.githubusercontent.com/jrsoftware/issrc/refs/heads/main/Examples/CodeDownloadFiles.iss">CodeDownloadFiles.iss</a></tt> example scripts failed because the URL they used to download the latest Inno Setup installer is no longer available. They now download <tt>ISSigTool.exe</tt> instead.</li>
     <li><i>Documentation fix:</i> The documentation of <tt>[Setup]</tt> section directives <tt><a href="https://jrsoftware.org/inno-setup/documentation/?topic=setup_wizardimagefile">WizardImageFile</a></tt> and <tt><a href="https://jrsoftware.org/inno-setup/documentation/?topic=setup_wizardbackimagefile">WizardBackImageFile</a></tt> listed the wrong image area size at 250% DPI (wrong since 6.6.0 and 6.7.0, respectively). It now lists 551&times;1055 and 1630&times;1181, instead of 534&times;1022 and 1630&times;1148.</li>
