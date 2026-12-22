@@ -8368,7 +8368,7 @@ begin
     if not FixedOutputBaseFilename then
       OutputBaseFilename := 'mysetup';
     if not FixedNoCompression then begin
-      InternalCompressLevel := clLZMANormal;
+      InternalCompressLevel := clLZMAMax;
       CompressMethod := cmLZMA2;
       CompressLevel := clLZMAMax;
     end;

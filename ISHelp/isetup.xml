@@ -5725,9 +5725,9 @@ CreateMutex <num>0</num><key>&amp;</key>, <num>0</num><key>&amp;</key>, <str>"My
 
 <setuptopic directive="InternalCompressLevel">
 <setupvalid><tt>none</tt>, or one of the <link topic="setup_compression">LZMA compression levels</link></setupvalid>
-<setupdefault><tt>normal</tt></setupdefault>
+<setupdefault><tt>max</tt></setupdefault>
 <body>
-<p>This specifies the level of LZMA compression to use on Setup's internal structures. Generally, there is little reason to change this from the default setting of <tt>normal</tt>.</p>
+<p>This specifies the level of LZMA compression to use on Setup's internal structures. Generally, there is little to no advantage in increasing the level above the default setting of <tt>max</tt>.</p>
 </body>
 </setuptopic>
 
