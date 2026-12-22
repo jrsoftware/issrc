@@ -1349,8 +1349,12 @@ type
     FSelfPtr: TPSValue;
     FParameters: TPSParameters;
     FResultType: TPSType;
+    FCallResultType: TPSType;
   public
     property ResultType: TPSType read FResultType write FResultType;
+
+    { The type that the proc returns its result as, if other than ResultType }
+    property CallResultType: TPSType read FCallResultType write FCallResultType;
 
     property SelfPtr: TPSValue read FSelfPtr write FSelfPtr;
 
@@ -3103,6 +3107,17 @@ end;
 
 function TPSPascalCompiler.PreCalc(FUseUsedTypes: Boolean; Var1Mod: Byte; var1: PIFRVariant; Var2Mod: Byte; Var2: PIfRVariant; Cmd: TPSBinOperatorType; Pos, Row, Col: Cardinal): Boolean;
   { var1=dest, var2=src }
+
+  function HasCharOutsideAscii(const s: tbtunicodestring): Boolean;
+  var
+    i: Integer;
+  begin
+    for i := 1 to Length(s) do
+      if Ord(s[i]) > 127 then
+        Exit(True);
+    Result := False;
+  end;
+
 var
   b: Boolean;
 
@@ -3114,6 +3129,9 @@ begin
     case Cmd of
       otAdd:
         begin { + }
+          if (var1.FType.BaseType in [btChar, btString]) and (var2.FType.BaseType in [btWideChar, btWideString, btUnicodeString]) and
+            HasCharOutsideAscii(GetUnicodeString(Var2, Result)) then
+            ConvertToUnicodeString(Self, FUseUsedTypes, var1, GetUnicodeString(Var1, Result));
           case var1.FType.BaseType of
             btU8: var1^.tu8 := var1^.tu8 + GetUint(Var2, Result);
             btS8: var1^.ts8 := var1^.ts8 + GetInt(Var2, Result);
@@ -5548,7 +5566,7 @@ function TPSPascalCompiler.ProcessSub(BlockInfo: TPSBlockInfo): Boolean;
     begin
       Result := True;
     end else
-    if (pf.BaseType = btString) or (pf.BaseType = btPChar) then
+    if IsStringType(pf.BaseType) or (pf.BaseType = btPChar) then
     begin
       if not PreWriteOutRec(iVar, nil) then
       begin
@@ -6491,9 +6509,9 @@ function TPSPascalCompiler.ProcessSub(BlockInfo: TPSBlockInfo): Boolean;
               if (u.BaseType = btVariant) then
                 l := FindProc('VarArraySet') else
               if (u.BaseType = btWideString) or (u.BaseType = btUnicodeString) then
-                l := FindProc('WStrSet')
+                l := FindProc('!WSTRSET')
               else
-                l := FindProc('StrSet');
+                l := FindProc('!STRSET');
               if l = -1 then
               begin
                 MakeError('', ecUnknownIdentifier, 'StrSet');
@@ -6550,9 +6568,9 @@ function TPSPascalCompiler.ProcessSub(BlockInfo: TPSBlockInfo): Boolean;
               if (u.BaseType = btVariant) then
                 l := FindProc('VarArrayGet') else
               if (u.BaseType = btWideString) or (u.BaseType = btUnicodeString) then
-                l := FindProc('WStrGet')
+                l := FindProc('!WSTRGET')
               else
-              l := FindProc('StrGet');
+              l := FindProc('!STRGET');
               if l = -1 then
               begin
                 MakeError('', ecUnknownIdentifier, 'StrGet');
@@ -8084,7 +8102,7 @@ function TPSPascalCompiler.ProcessSub(BlockInfo: TPSBlockInfo): Boolean;
             pp := t2
           else
             pp := t1;
-          if (pp.BaseType = btPchar) or (pp.BaseType = btString) or (pp.BaseType = btClass) or (pp.BaseType =btInterface) or (pp.BaseType = btProcPtr) then
+          if (pp.BaseType = btPchar) or IsStringType(pp.BaseType) or (pp.BaseType = btClass) or (pp.BaseType =btInterface) or (pp.BaseType = btProcPtr) then
             Result := AT2UT(FDefaultBoolType)
           else
             Result := nil;
@@ -8381,7 +8399,8 @@ function TPSPascalCompiler.ProcessSub(BlockInfo: TPSBlockInfo): Boolean;
             if (t2.Name = 'TVARIANTARRAY')  then
               Result := FDefaultBoolType
             else
-            if (t2.BaseType = btSet) and (TPSSetType(t2).SetType = t1) then
+            if (t2.BaseType = btSet) and ((TPSSetType(t2).SetType = t1) or
+              ((TPSSetType(t2).SetType.BaseType = btChar) and (t1.BaseType = btWideChar))) then
               Result := FDefaultBoolType
             else
               Result := nil;
@@ -9102,6 +9121,71 @@ begin
     Result := true;
   end;
 
+  function FindAnyStringResultParameter(ProcCall: TPSValueProc): TPSParameter;
+  var
+    l: Longint;
+    Tmp: TPSParameter;
+  begin
+    Result := nil;
+    if ProcCall.ResultType <> FAnyString then
+      exit;
+    for l := ProcCall.Parameters.Count - 1 downto 0 do
+    begin
+      Tmp := ProcCall.Parameters[l];
+      if (Tmp.ParamMode <> pmOut) and (Tmp.ExpectedType = FAnyString) then
+      begin
+        Result := Tmp;
+        Break;
+      end;
+    end;
+  end;
+
+  function GetCallResultType(ProcCall: TPSValueProc): TPSType;
+  var
+    Tmp: TPSParameter;
+  begin
+    if ProcCall.CallResultType <> nil then
+    begin
+      Result := ProcCall.CallResultType;
+      exit;
+    end;
+    Tmp := FindAnyStringResultParameter(ProcCall);
+    if Tmp <> nil then
+      Result := GetTypeNo(BlockInfo, tmp.Val)
+    else
+      Result := ProcCall.ResultType;
+  end;
+
+  procedure ResolveAnyStringResultType(ProcCall: TPSValueProc);
+  var
+    Tmp: TPSParameter;
+    ArgumentType: TPSType;
+  begin
+    Tmp := FindAnyStringResultParameter(ProcCall);
+    if Tmp = nil then
+      exit;
+    ArgumentType := GetTypeNo(BlockInfo, Tmp.Val);
+    if ArgumentType = nil then
+      exit;
+    if ArgumentType.BaseType = btChar then
+      ArgumentType := FindBaseType(btString) else
+    if ArgumentType.BaseType = btWideChar then
+      ArgumentType := FindBaseType(btUnicodeString);
+    if IsStringType(ArgumentType.BaseType) then
+    begin
+      Tmp.ExpectedType := ArgumentType;
+      ProcCall.ResultType := ArgumentType;
+    end else
+    if ArgumentType.BaseType = btVariant then
+    begin
+      { The proc chooses the string type of its result at run time. As in
+        Delphi, the call itself is a String. }
+      Tmp.ExpectedType := ArgumentType;
+      ProcCall.CallResultType := ArgumentType;
+      ProcCall.ResultType := FindBaseType(btUnicodeString);
+    end;
+  end;
+
   function ReadProcParameters(ProcNo: Cardinal; FSelf: TPSValue): TPSValue;
   var
     Decl: TPSParametersDecl;
@@ -9139,6 +9223,7 @@ begin
       Result := nil;
       exit;
     end;
+    ResolveAnyStringResultType(TPSValueProc(Result));
     if FSelf <> nil then
     begin
       with TPSValueProcNo(Result).Parameters[0] do
@@ -9263,6 +9348,7 @@ begin
       Result := nil;
       exit;
     end;
+    ResolveAnyStringResultType(TPSValueProc(Result));
   end;
 
 
@@ -9410,19 +9496,7 @@ begin
     end;
 
   begin
-    Res := ProcCall.ResultType;
-    if ProcCall.ResultType = FAnyString then
-    begin
-      for l := ProcCall.Parameters.Count - 1 downto 0 do
-      begin
-        Tmp := ProcCall.Parameters[l];
-        if (Tmp.ParamMode <> pmOut) and (Tmp.ExpectedType = FAnyString) then
-        begin
-          Res := GetTypeNo(BlockInfo, tmp.Val);
-          Break;
-        end;
-      end;
-    end;
+    Res := GetCallResultType(ProcCall);
     Result := False;
     if (res = nil) and (ResultRegister <> nil) then
     begin
@@ -12865,11 +12939,11 @@ begin
     OrgName := 'count';
     aType := FindBaseType(btS32);
   end;
-  AddFunction('function StrGet(var S: string; I: Integer): Char;');
-  AddFunction('function StrGet2(S: string; I: Integer): Char;');
-  AddFunction('procedure StrSet(C: Char; I: Integer; var S: string);');
-  AddFunction('function WStrGet(var S: AnyString; I: Integer): WideChar;');
-  AddFunction('procedure WStrSet(C: AnyString; I: Integer; var S: AnyString);');
+  { For string indexing. The '!' makes these names internal }
+  AddFunction('function StrGet(var S: string; I: Integer): Char;').Name := '!STRGET';
+  AddFunction('procedure StrSet(C: Char; I: Integer; var S: string);').Name := '!STRSET';
+  AddFunction('function WStrGet(var S: AnyString; I: Integer): WideChar;').Name := '!WSTRGET';
+  AddFunction('procedure WStrSet(C: AnyString; I: Integer; var S: AnyString);').Name := '!WSTRSET';
   AddDelphiFunction('function VarArrayGet(var S: Variant; I: Integer): Variant;');
   AddDelphiFunction('procedure VarArraySet(C: Variant; I: Integer; var S: Variant);');
   AddFunction('function AnsiUpperCase(S: string): string;');

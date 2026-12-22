@@ -36,6 +36,7 @@ type
     procedure UpdateTargetMenuItems;
     procedure UpdateInspectorPopupMenu(const Menu: TMenuItem);
     procedure UpdateMinimapPopupMenu(const Menu: TMenuItem);
+    procedure UpdateNavigatorPopupMenu(const Menu: TMenuItem);
     { Private }
     procedure _UpdateMenuBitmapsIfNeeded;
     procedure _ApplyMenuBitmapsAndNewShortCutText(const ParentMenuItem: TMenuItem);
@@ -576,6 +577,8 @@ begin
   PInspectorQuoteNewDirectiveValues.Checked := FOptions.InspectorQuoteNewDirectiveValues;
   PInspectorQuoteNewParameterValues.Visible := ShowingParameterSectionEntry;
   PInspectorQuoteNewParameterValues.Checked := FOptions.InspectorQuoteNewParameterValues;
+  PInspectorSortCodeDeclarations.Visible := FInspector.ShowingCodeSection;
+  PInspectorSortCodeDeclarations.Checked := FOptions.InspectorSortCodeDeclarations;
 
   _ApplyMenuBitmapsAndNewShortCutText(Menu);
 end;
@@ -584,6 +587,13 @@ procedure TMainFormUpdateMenuHelper.UpdateMinimapPopupMenu(const Menu: TMenuItem
 begin
   PMinimapAlwaysShowSlider.Checked := FOptions.MinimapAlwaysShowSlider;
   PMinimapShowOnLeft.Checked := FOptions.MinimapShowOnLeft;
+
+  _ApplyMenuBitmapsAndNewShortCutText(Menu);
+end;
+
+procedure TMainFormUpdateMenuHelper.UpdateNavigatorPopupMenu(const Menu: TMenuItem);
+begin
+  PNavigatorSortRoutines.Checked := FOptions.NavigatorSortRoutines;
 
   _ApplyMenuBitmapsAndNewShortCutText(Menu);
 end;

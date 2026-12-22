@@ -639,6 +639,8 @@ end;
 procedure Test_EmptyStringEdgeCases;
 var
   S: String;
+  VAnsiString: AnsiString;
+  VWideString: WideString;
 begin
   CheckEqualsInt64(0, Length(''));
   CheckEqualsInt64(0, Length(S));
@@ -649,6 +651,11 @@ begin
   CheckEqualsString('', Copy('hello', 10, 5));
   CheckEqualsString('hello', S + 'hello');
   CheckEqualsString('hello', 'hello' + S);
+
+  { An empty string of each string type equals nil }
+  CheckTrue(S = nil);
+  CheckTrue(VAnsiString = nil);
+  CheckTrue(VWideString = nil);
 end;
 
 procedure Test_IntegerOverflowWraparound;
@@ -3112,6 +3119,11 @@ begin
   CheckEqualsInt64(0, Low(VAnsiChar));
   CheckEqualsInt64(255, High(VAnsiChar));
 
+  { Length on a WideChar, which the indexed result of an AnyString function
+    is for a String argument }
+  S := 'hello';
+  CheckEqualsInt64(1, Length(Trim(S)[1]));
+
   { GetArrayLength on nil dynamic array }
   CheckEqualsInt64(0, GetArrayLength(DA));
 
@@ -3155,7 +3167,6 @@ procedure Test_AnyStringFunctions;
 var
   S: String;
   VAnsiString: AnsiString;
-  VWideString: WideString;
 begin
   { Tests AnyString parameter functions: these accept any string type via a
     special AnyString type in their prototype. The interesting test is passing
@@ -3176,63 +3187,317 @@ begin
   Insert('XX', S, 3);
   CheckEqualsString('heXXllo', S);
 
-  { WStrGet / WStrSet (AnyString wide variant) }
-  VWideString := 'hello';
-  CheckEqualsString('h', WStrGet(VWideString, 1));
-  WStrSet('Y', 2, VWideString);
-  CheckEqualsString('hYllo', VWideString);
-
   { UpperCase / LowerCase (AnyString -> AnyString) }
   CheckEqualsString('ABCD', UpperCase('aBcD'));
   CheckEqualsString('abcd', LowerCase('aBcD'));
+
+  { UpperCase / LowerCase on AnsiString }
+  VAnsiString := 'aBcD';
+  CheckEqualsString('ABCD', UpperCase(VAnsiString));
+  CheckEqualsString('abcd', LowerCase(VAnsiString));
+end;
+
+const
+  { No ANSI code page contains these Armenian letters or maps them to a similar letter }
+  ArmenianCapitalAyb = #1329;
+  ArmenianCapitalBen = #1330;
+  ArmenianSmallAyb = #1377;
+  { A double-byte character in code pages 932, 936, 949, and 950 }
+  CJKIdeograph = #20013;
+
+procedure Test_AnyStringFunctionsResultType;
+var
+  S: String;
+  VAnsiString: AnsiString;
+  VWideString: WideString;
+  V: Variant;
+begin
+  { Tests that the result of an AnyString function has the string type of its
+    argument, which a script can see through VarType }
+  S := 'hello';
+  VAnsiString := 'hello';
+  VWideString := 'hello';
+
+  { Direct call }
+  V := Copy(VAnsiString, 2, 3);
+  CheckEqualsInt64(varString, VarType(V));
+  V := Copy(S, 2, 3);
+  CheckEqualsInt64(varUString, VarType(V));
+  V := Copy(VWideString, 2, 3);
+  CheckEqualsInt64(varOleStr, VarType(V));
+
+  { An AnsiString result stays an AnsiString in a nested call and in a
+    concatenation, and gives an AnsiChar when indexed }
+  V := Trim(Copy(VAnsiString, 2, 3));
+  CheckEqualsInt64(varString, VarType(V));
+  V := Trim(VAnsiString) + Trim(VAnsiString);
+  CheckEqualsInt64(varString, VarType(V));
+  V := Trim(VAnsiString)[1];
+  CheckEqualsInt64(varString, VarType(V));
+end;
+
+procedure Test_AnyStringFunctionsResultUse;
+var
+  S, Other, Res: String;
+  VWideString: WideString;
+  V: Variant;
+begin
+  { Tests that the result of an AnyString function keeps the string type of a
+    String or WideString argument wherever the call is used. A result that
+    becomes an AnsiString on the way loses the Armenian letters. }
+  S := ArmenianCapitalAyb;
+  Other := ArmenianCapitalBen;
+  VWideString := S;
+
+  { Argument of a function with an AnyString result. The WideString check is
+    for a result that is a WideString and not a String. }
+  CheckEqualsString(S, Trim(Copy(S, 1, 1)));
+  V := Trim(Copy(VWideString, 1, 1));
+  CheckEqualsInt64(varOleStr, VarType(V));
+
+  { Argument of a function with another result type }
+  CheckEqualsInt64(0, Pos(Copy(S, 1, 1), Other));
+
+  { Operand of a concatenation }
+  CheckEqualsString(S + S, Copy(S, 1, 1) + Copy(S, 1, 1));
+
+  { Left operand and right operand of a comparison }
+  CheckFalse(Copy(S, 1, 1) = Other);
+  CheckTrue(S = Copy(S, 1, 1));
+
+  { Item of an open array }
+  CheckEqualsString(S, Format('%s', [Copy(S, 1, 1)]));
+
+  { Selector of a case statement }
+  case Copy(S, 1, 1) of
+    ArmenianCapitalAyb: Res := 'Ayb';
+  else
+    Res := 'else';
+  end;
+  CheckEqualsString('Ayb', Res);
+
+  { Indexed string }
+  CheckEqualsString(S, Trim(S)[1]);
+
+  { Operand of a typecast }
+  CheckEqualsString(S, String(Copy(S, 1, 1)));
+
+  { Argument of Length. An AnsiString has two bytes for this character on a
+    double-byte code page. }
+  S := CJKIdeograph;
+  CheckEqualsInt64(1, Length(Copy(S, 1, 1)));
+end;
+
+procedure Test_AnyStringFunctionsCharArgument;
+var
+  VChar, OtherChar: Char;
+  VAnsiChar: AnsiChar;
+  Other: String;
+  VWideString: WideString;
+begin
+  { Tests that an AnyString function takes a Char argument as a string of one
+    character }
+
+  { A character outside the ANSI code page }
+  VChar := ArmenianCapitalAyb;
+  CheckEqualsString(ArmenianCapitalAyb, Trim(VChar));
+
+  { An empty result }
+  VChar := ' ';
+  CheckEqualsString('', Trim(VChar));
+
+  { A result of more than one character }
+  VChar := 'x';
+  CheckEqualsString('  x', PadL(VChar, 3));
+  VAnsiChar := 'x';
+  CheckEqualsString('  x', PadL(VAnsiChar, 3));
+
+  { Pos with a Char SubStr, and a String, a WideString, and a Char S }
+  VChar := ArmenianCapitalAyb;
+  Other := ArmenianCapitalBen;
+  CheckEqualsInt64(2, Pos(VChar, Other + VChar));
+  VWideString := Other + VChar;
+  CheckEqualsInt64(2, Pos(VChar, VWideString));
+  OtherChar := ArmenianCapitalBen;
+  CheckEqualsInt64(0, Pos(VChar, OtherChar));
+
+  { Pos with an AnsiChar SubStr. An AnsiString has a '?' for the Armenian
+    letter. }
+  VAnsiChar := '?';
+  CheckEqualsInt64(2, Pos(VAnsiChar, Other + '?'));
+end;
+
+procedure Test_AnyStringFunctionsVariantArgument;
+var
+  S, Other: String;
+  VChar: Char;
+  V: Variant;
+begin
+  { Tests that an AnyString function takes a Variant argument holding a
+    String as a String. As an AnsiString, it loses the Armenian letters. }
+  S := ArmenianCapitalAyb;
+  Other := ArmenianCapitalBen;
+  V := S;
+
+  { Function with an AnyString result }
+  CheckEqualsString(S, Trim(V));
+
+  { Result used as the argument of another call }
+  CheckEqualsString(S, Trim(Trim(V)));
+
+  { Pos with a Variant SubStr }
+  CheckEqualsInt64(2, Pos(V, Other + S));
+
+  { Pos with a Variant S. An AnsiString has a '?' for the Armenian letter. }
+  VChar := '?';
+  V := Other + '?';
+  CheckEqualsInt64(2, Pos(VChar, V));
+end;
+
+procedure Test_PosAnsiStringSubStr;
+var
+  S: String;
+  VAnsiString: AnsiString;
+begin
+  { Tests that Pos with an AnsiString SubStr searches a String S as a String.
+    As an AnsiString, S has a '?' for the Armenian letter. }
+  VAnsiString := '?';
+  S := ArmenianCapitalBen + '?';
+  CheckEqualsInt64(2, Pos(VAnsiString, S));
+end;
+
+procedure Test_AnsiUpperCaseAndAnsiLowerCase;
+begin
+  { Tests that AnsiUpperCase and AnsiLowerCase convert a letter outside the
+    ANSI code page }
+  CheckEqualsString(ArmenianCapitalAyb, AnsiUpperCase(ArmenianSmallAyb));
+  CheckEqualsString(ArmenianSmallAyb, AnsiLowerCase(ArmenianCapitalAyb));
+end;
+
+procedure Test_UpperCaseAndLowerCaseWideString;
+var
+  VWideString: WideString;
+begin
+  { Tests that UpperCase and LowerCase convert only the ASCII letters of a
+    WideString }
+  VWideString := 'a' + ArmenianSmallAyb;
+  CheckEqualsString('A' + ArmenianSmallAyb, UpperCase(VWideString));
+  VWideString := 'A' + ArmenianCapitalAyb;
+  CheckEqualsString('a' + ArmenianCapitalAyb, LowerCase(VWideString));
+end;
+
+procedure Test_TrimAnsiString;
+var
+  VAnsiString, LeadByte, Space: AnsiString;
+begin
+  { Tests that Trim removes spaces and control characters from an AnsiString }
+  VAnsiString := #9' abc '#13#10;
+  CheckEqualsString('abc', Trim(VAnsiString));
+
+  { Tests that Trim keeps a byte that isn't a character in the system code
+    page. On a double-byte code page, the first byte of CJKIdeograph is such
+    a byte when its second byte doesn't follow. }
+  LeadByte := CJKIdeograph;
+  LeadByte := Copy(LeadByte, 1, 1);
+  Space := ' ';
+  VAnsiString := Trim(Space + LeadByte + Space);
+  CheckTrue(VAnsiString = LeadByte);
+end;
+
+type
+  TAnsiCharSet = set of AnsiChar;
+
+procedure Test_WideCharInAnsiCharSet;
+var
+  S: String;
+  VTAnsiCharSet: TAnsiCharSet;
+begin
+  { Tests 'in' with a set of AnsiChar and a WideChar as the left operand,
+    which the indexed result of an AnyString function is for a String
+    argument }
+  VTAnsiCharSet := ['a', '1'];
+  S := ' a ';
+  CheckTrue(Trim(S)[1] in VTAnsiCharSet);
+
+  { A WideChar above 255 is not in the set, also when the set has the
+    AnsiChar of its low byte, which is '1' for this letter }
+  S := ArmenianCapitalAyb;
+  CheckFalse(Trim(S)[1] in VTAnsiCharSet);
+end;
+
+const
+  AnsiCharThenArmenianLetter = #65 + ArmenianCapitalAyb;
+
+procedure Test_ConstantConcatenation;
+var
+  V: Variant;
+begin
+  { Tests that a concatenation of constants keeps the Armenian letter when its
+    left constant is an AnsiChar such as #65, or an AnsiString such as #65#66.
+    As an AnsiString, it has a '?' for the letter. }
+  CheckEqualsString('A' + ArmenianCapitalAyb, #65 + ArmenianCapitalAyb);
+  CheckEqualsString('AB' + ArmenianCapitalAyb, #65#66 + ArmenianCapitalAyb);
+
+  { The same with a String as the right constant }
+  CheckEqualsString('A' + ArmenianCapitalAyb + ArmenianCapitalBen, #65 +
+    (ArmenianCapitalAyb + ArmenianCapitalBen));
+
+  { The same in a constant declaration }
+  CheckEqualsString('A' + ArmenianCapitalAyb, AnsiCharThenArmenianLetter);
+
+  { Tests that a concatenation with only ASCII characters stays an AnsiString }
+  V := #65 + 'B';
+  CheckEqualsInt64(varString, VarType(V));
 end;
 
 procedure Test_DefProcCustomExceptions;
 var
   S: String;
   C: Char;
+  VAnsiString: AnsiString;
   VWideString: WideString;
   Caught: Boolean;
 begin
-  { StrGet, StrSet, WStrGet, and WStrSet are the only DefProc functions that
-    raise catchable script exceptions via CMD_Err2 (out-of-range index).
+  { StrGet, StrSet, WStrGet, and WStrSet, which the compiler uses for string
+    indexing, are the only DefProc functions that raise catchable script
+    exceptions via CMD_Err2 (out-of-range index).
     All other DefProc error paths are fatal 'Could not call proc'. }
 
-  { StrGet out-of-range }
-  S := 'hello';
+  { StrGet out-of-range - AnsiString read }
+  VAnsiString := 'hello';
   Caught := False;
   try
-    StrGet(S, 99);
+    C := VAnsiString[99];
   except
     Caught := True;
   end;
   CheckTrue(Caught);
 
-  { StrSet out-of-range }
-  S := 'hello';
+  { StrSet out-of-range - AnsiString write }
+  VAnsiString := 'hello';
   Caught := False;
   try
-    StrSet('Y', 99, S);
+    VAnsiString[99] := 'Y';
   except
     Caught := True;
   end;
   CheckTrue(Caught);
 
-  { WStrGet out-of-range }
+  { WStrGet out-of-range - WideString read }
   VWideString := 'hello';
   Caught := False;
   try
-    WStrGet(VWideString, 99);
+    C := VWideString[99];
   except
     Caught := True;
   end;
   CheckTrue(Caught);
 
-  { WStrSet out-of-range }
+  { WStrSet out-of-range - WideString write }
   VWideString := 'hello';
   Caught := False;
   try
-    WStrSet('Y', 99, VWideString);
+    VWideString[99] := 'Y';
   except
     Caught := True;
   end;
@@ -3249,6 +3514,12 @@ begin
   S := 'hello';
   S[1] := 'H';
   CheckEqualsString('Hello', S);
+
+  { WideString indexing - compiler rewrites to WStrGet / WStrSet }
+  VWideString := 'hello';
+  CheckEqualsString('h', VWideString[1]);
+  VWideString[2] := 'Y';
+  CheckEqualsString('hYllo', VWideString);
 end;
 
 procedure Test_CompilerWorkaroundFunctions;
@@ -3565,6 +3836,16 @@ begin
   Test_TypelessParamFunctions;
   Test_DefProcFloatToInt;
   Test_AnyStringFunctions;
+  Test_AnyStringFunctionsResultType;
+  Test_AnyStringFunctionsResultUse;
+  Test_AnyStringFunctionsCharArgument;
+  Test_AnyStringFunctionsVariantArgument;
+  Test_PosAnsiStringSubStr;
+  Test_AnsiUpperCaseAndAnsiLowerCase;
+  Test_UpperCaseAndLowerCaseWideString;
+  Test_TrimAnsiString;
+  Test_WideCharInAnsiCharSet;
+  Test_ConstantConcatenation;
   Test_DefProcCustomExceptions;
   Test_CompilerWorkaroundFunctions;
   Test_PSStackHelper;

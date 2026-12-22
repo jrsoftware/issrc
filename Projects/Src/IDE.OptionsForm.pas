@@ -72,9 +72,12 @@ type
     InspectorFollowCaretCheck: TCheckBox;
     InspectorQuoteNewDirectiveValuesCheck: TCheckBox;
     InspectorQuoteNewParameterValuesCheck: TCheckBox;
+    InspectorSortCodeDeclarationsCheck: TCheckBox;
     GroupBox4: TNewGroupBox;
     MinimapAlwaysShowSliderCheck: TCheckBox;
     MinimapShowOnLeftCheck: TCheckBox;
+    GroupBox5: TNewGroupBox;
+    NavigatorSortRoutinesCheck: TCheckBox;
     procedure AssocButtonClick(Sender: TObject);
     procedure ChangeFontButtonClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
@@ -114,11 +117,19 @@ begin
       provides }
     const ExtraWidth = MulDiv(GroupBox1.Width, 10, 100);
     GroupBox1.Width := GroupBox1.Width + ExtraWidth;
-    GroupBox2.Width := GroupBox2.Width + ExtraWidth;
+    GroupBox2.Width := GroupBox2.Width + 2*ExtraWidth; { GroupBox2 has two columns }
+    InspectorShowAllKnownDirectivesCheck.Width := InspectorShowAllKnownDirectivesCheck.Width + ExtraWidth;
+    InspectorFollowCaretCheck.Left := InspectorFollowCaretCheck.Left + ExtraWidth;
+    InspectorFollowCaretCheck.Width := InspectorFollowCaretCheck.Width + ExtraWidth;
+    InspectorQuoteNewDirectiveValuesCheck.Width := InspectorQuoteNewDirectiveValuesCheck.Width + ExtraWidth;
+    InspectorQuoteNewParameterValuesCheck.Left := InspectorQuoteNewParameterValuesCheck.Left + ExtraWidth;
+    InspectorQuoteNewParameterValuesCheck.Width := InspectorQuoteNewParameterValuesCheck.Width + ExtraWidth;
+    InspectorSortCodeDeclarationsCheck.Width := InspectorSortCodeDeclarationsCheck.Width + ExtraWidth;
     GroupBox3.Left := GroupBox3.Left + ExtraWidth;
     GroupBox3.Width := GroupBox3.Width + ExtraWidth;
     GroupBox4.Left := GroupBox4.Left + ExtraWidth;
     GroupBox4.Width := GroupBox4.Width + ExtraWidth;
+    GroupBox5.Width := GroupBox5.Width + ExtraWidth;
     ClientWidth := ClientWidth + 2*ExtraWidth;
   end;
 

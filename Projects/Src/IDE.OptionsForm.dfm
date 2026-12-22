@@ -4,7 +4,7 @@ object OptionsForm: TOptionsForm
   BorderIcons = [biSystemMenu]
   BorderStyle = bsDialog
   Caption = 'Options'
-  ClientHeight = 528
+  ClientHeight = 624
   ClientWidth = 669
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -17,7 +17,7 @@ object OptionsForm: TOptionsForm
   OnShow = FormShow
   DesignSize = (
     669
-    528)
+    624)
   TextHeight = 13
   object GroupBox1: TNewGroupBox
     Left = 8
@@ -192,46 +192,50 @@ object OptionsForm: TOptionsForm
   end
   object GroupBox2: TNewGroupBox
     Left = 8
-    Top = 376
-    Width = 321
-    Height = 108
+    Top = 492
+    Width = 653
+    Height = 88
     Caption = ' Inspector '
-    TabOrder = 1
+    TabOrder = 4
     object InspectorShowAllKnownDirectivesCheck: TCheckBox
       Left = 8
       Top = 20
       Width = 305
       Height = 17
-      Anchors = [akLeft, akTop, akRight]
       Caption = 'Show all known directives'
       TabOrder = 0
     end
     object InspectorFollowCaretCheck: TCheckBox
-      Left = 8
-      Top = 40
+      Left = 340
+      Top = 20
       Width = 305
       Height = 17
-      Anchors = [akLeft, akTop, akRight]
       Caption = 'Follow cursor'
       TabOrder = 1
     end
     object InspectorQuoteNewDirectiveValuesCheck: TCheckBox
       Left = 8
-      Top = 60
+      Top = 40
       Width = 305
       Height = 17
-      Anchors = [akLeft, akTop, akRight]
       Caption = 'Quote new directive values'
       TabOrder = 2
     end
     object InspectorQuoteNewParameterValuesCheck: TCheckBox
-      Left = 8
-      Top = 80
+      Left = 340
+      Top = 40
       Width = 305
       Height = 17
-      Anchors = [akLeft, akTop, akRight]
       Caption = 'Quote new parameter values'
       TabOrder = 3
+    end
+    object InspectorSortCodeDeclarationsCheck: TCheckBox
+      Left = 8
+      Top = 60
+      Width = 305
+      Height = 17
+      Caption = 'Sort [Code] declarations alphabetically'
+      TabOrder = 4
     end
   end
   object GroupBox3: TNewGroupBox
@@ -240,7 +244,7 @@ object OptionsForm: TOptionsForm
     Width = 321
     Height = 400
     Caption = ' Editor '
-    TabOrder = 2
+    TabOrder = 1
     object AutoAutoCompleteCheck: TCheckBox
       Left = 8
       Top = 20
@@ -468,36 +472,53 @@ object OptionsForm: TOptionsForm
       TabOrder = 1
     end
   end
+  object GroupBox5: TNewGroupBox
+    Left = 8
+    Top = 416
+    Width = 321
+    Height = 48
+    Caption = ' Navigator '
+    TabOrder = 2
+    object NavigatorSortRoutinesCheck: TCheckBox
+      Left = 8
+      Top = 20
+      Width = 305
+      Height = 17
+      Anchors = [akLeft, akTop, akRight]
+      Caption = 'Sort [Code] routines alphabetically'
+      TabOrder = 0
+    end
+  end
   object OKButton: TButton
     Left = 500
-    Top = 496
+    Top = 592
     Width = 73
     Height = 23
     Anchors = [akRight, akBottom]
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 4
+    TabOrder = 5
   end
   object CancelButton: TButton
     Left = 580
-    Top = 496
+    Top = 592
     Width = 73
     Height = 23
     Anchors = [akRight, akBottom]
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 5
+    TabOrder = 6
   end
   object AssocButton: TButton
     Left = 16
-    Top = 496
+    Top = 592
     Width = 201
     Height = 23
     Anchors = [akLeft, akBottom]
     Caption = '&Associate .%1 files with this compiler'
-    TabOrder = 6
+    TabOrder = 7
     OnClick = AssocButtonClick
   end
   object FontDialog: TFontDialog

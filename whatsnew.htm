@@ -63,7 +63,7 @@ For conditions of distribution and use, see <tt><a href="files/is/license.txt">L
 <ul>
   <li>Added Zstandard (zstd) compression support:
   <ul>
-    <li><tt>[Setup]</tt> section directive <tt>Compression</tt> can now be set to <tt>zstd</tt>, which enables <a href="https://facebook.github.io/zstd/">Zstandard</a> compression at level 19.<br/>
+    <li><tt>[Setup]</tt> section directive <tt>Compression</tt> can now be set to <tt>zstd</tt>, which enables <a href="https://meta.github.io/zstd/">Zstandard</a> compression at level 19.<br/>
         It almost always compresses better than <tt>zip</tt> and <tt>bzip</tt>, and at its highest levels its compression ratio approaches that of <tt>lzma</tt> and <tt>lzma2</tt> while compressing faster. Decompression is extremely fast at every level.<br/>
         When choosing between <tt>lzma2</tt> and <tt>zstd</tt>: at the same dictionary and window sizes, <tt>lzma2</tt> typically compresses 5 to 15% better than <tt>zstd</tt>, making it the best choice when a small download size is most important. In return, <tt>zstd</tt> decompresses roughly 20 times faster. This makes <tt>zstd</tt> the best choice when installation time is most important, such as with very large installations.</li>
     <li>Custom compression levels can be specified using <tt>zstd/1</tt> through <tt>zstd/22</tt>. Review <a href="https://jrsoftware.org/inno-setup/documentation/?topic=setup_compression">memory requirements</a> before using levels 21 and 22.</li>
@@ -75,10 +75,15 @@ For conditions of distribution and use, see <tt><a href="files/is/license.txt">L
   <li>Added a new <i>Navigator</i> bar above the Compiler IDE editor. It shows the section and the <tt>[Code]</tt> routine the cursor is in as two breadcrumb combo boxes, allowing you to go to the section or routine.
   <ul>
     <li>The section combo box shows the section the cursor is in and lists all of the script's sections, in the order they appear. Picking one goes to the start of its contents.</li>
-    <li>The routines combo box is shown while the cursor is in a <tt>[Code]</tt> section. It shows the procedure or function the cursor is in and lists all procedures and functions in the section, in the order they appear. Picking one goes to its header.</li>
+    <li>The routines combo box is shown while the cursor is in a <tt>[Code]</tt> section. It shows the procedure or function the cursor is in and lists all procedures and functions in the section, in the order they appear. Picking one goes to its header. A popup menu is also available, via right-click.</li>
     <li>Pressing Ctrl+Shift+; focuses the routines combo box if it's shown, and the section combo box otherwise. Pressing Ctrl+Shift+. does the same and also opens the drop-down list. Pressing Right moves from the section combo box to the routines combo box if it's shown, and pressing Left moves back. Pressing Esc or Enter returns focus to the editor.</li>
     <li>Supports screen readers, high-contrast themes, and dark mode.</li>
-    <li>The Navigator is shown by default and can be hidden using the new <i>Navigator</i> item in the <i>View</i> menu.</li>
+    <li>New related options:
+    <ul>
+      <li>The Navigator is shown by default and can be hidden using the new <i>Navigator</i> item in the <i>View</i> menu.</li>
+      <li>The routines can be sorted alphabetically using the new <i>Sort [Code] routines alphabetically</i> option.</li>
+    </ul>
+    </li>
     <li>When the Navigator is shown and the editor is focused, Shift+F6 focuses the section combo box.</li>
   </ul>
   </li>
@@ -114,6 +119,7 @@ For conditions of distribution and use, see <tt><a href="files/is/license.txt">L
           Unspecified directives are only shown when inspecting the main file, and only when it contains a single occurrence of the section.</li>
       <li>Following the cursor can be turned off using the new <i>Follow cursor</i> option.</li>
       <li>Quoting of new values is controlled by the new <i>Quote new directive values</i> and <i>Quote new parameter values</i> options.</li>
+      <li>The <tt>[Code]</tt> declarations can be sorted alphabetically using the new <i>Sort [Code] declarations alphabetically</i> option.</li>
     </ul>
     </li>
     <li>When the Inspector is shown and the editor is focused, F6 focuses the Inspector.</li>
@@ -167,28 +173,65 @@ For conditions of distribution and use, see <tt><a href="files/is/license.txt">L
     <li>Added new <tt>--no-recently-opened</tt> (<tt>-norecent</tt>) command-line option to keep the script file named on the command line out of the list of recently opened files.</li>
     <li>Pressing Esc while a bottom pane, such as <i>Compiler Output</i>, is focused returns focus to the editor.</li>
     <li><i>Find</i> and <i>Go to Line</i> now center the view and unfold sections.</li>
-    <li><i>Fix:</i> A folded section could unfold by itself after an edit on its first line or anywhere above it (broken since section folding was introduced in 6.4.0).</li>
+    <li><i>Fixes:</i>
+    <ul>
+      <li>A folded section could unfold by itself after an edit on its first line or anywhere above it (broken since section folding was introduced in 6.4.0).</li>
+      <li>A script file name specified on the command line as <tt>\MyScript.iss</tt> or <tt>C:MyScript.iss</tt>, so without a drive or without a backslash after the drive, could open the wrong file because it didn't use the current directory.</li>
+    </ul>
+    </li>
   </ul>
   </li>
   <li>The <tt>[Setup]</tt> section directives which take a color now accept all standard web color names defined by CSS, such as <tt>orange</tt> and <tt>cornflowerblue</tt>, as well as the short <tt>#<i>rgb</i></tt> form.</li>
   <li>Added support for <tt>.bmp</tt> files with an embedded color profile to Setup and Uninstall.</li>
+  <li>The <tt>{log}</tt> constant now always returns a full path, also when a relative file name is specified with Setup or Uninstall command-line parameter <tt>/LOG=</tt>, so it no longer depends on the current directory.</li>
   <li>Pascal Scripting:
   <ul>
     <li>Added new support function <tt>IsDotNetRuntimeInstalled</tt> to check if a .NET (formerly .NET Core) shared runtime, such as the .NET Desktop Runtime, is installed for a specific architecture.</li>
     <li>Support functions <tt>FileSize</tt> and <tt>FileSize64</tt> no longer need read access to the file. For example, they now also work for a file which another process has open exclusively.</li>
     <li>Support function <tt>StrToColor</tt> now accepts all values accepted by the <tt>[Setup]</tt> section directives which take a color, in addition to the <tt>#<i>rrggbb</i></tt> form it already accepted.</li>
     <li>Buttons of type <tt>TBitmapButton</tt> can now also be pressed with Enter, instead of only with Space, and take part in default button handling. They now descend from <tt>TButtonControl</tt> instead of <tt>TCustomControl</tt>, and new properties <tt>Cancel</tt> (which allows pressing them with Esc), <tt>Default</tt>, and <tt>ModalResult</tt> were added.</li>
-    <li><i>Documentation fix:</i> The <a href="https://jrsoftware.org/inno-setup/documentation/?topic=isxfunc_taskdialogmsgbox">documentation</a> of support function <tt>TaskDialogMsgBox</tt> and the <tt><a href="https://raw.githubusercontent.com/jrsoftware/issrc/refs/heads/main/Examples/CodeClasses.iss">CodeClasses.iss</a></tt> example script used <tt>#13#10</tt> to separate a button label from its button note, but the <tt>#13</tt> adds an empty line to the button label. The documentation and the example script have now been corrected to use <tt>#10</tt>. If your script passes button labels with <tt>#13#10</tt> to <tt>TaskDialogMsgBox</tt> or <tt>SuppressibleTaskDialogMsgBox</tt>, replace it with <tt>#10</tt>.</li>
+    <li><i>Fixes:</i>
+    <ul>
+      <li>Support functions <tt>Copy</tt>, <tt>Trim</tt>, <tt>UpperCase</tt>, and <tt>LowerCase</tt>:
+      <ul>
+        <li>They could turn non-ANSI characters into question marks when their result was used directly in another call or expression, such as in <tt>Format('%s', [Copy(S, 1, 5)])</tt>. When a <tt>String</tt> result is passed directly to the <tt>Write</tt> or <tt>WriteBuffer</tt> method of a <tt>TStream</tt>, it now behaves like any other <tt>String</tt>: these methods count in bytes, and a <tt>String</tt> has two bytes per character. Use an <tt>AnsiString</tt> for text you write with these methods.</li>
+        <li>When called with a single character, they could return a wrong result, such as <tt>?</tt> for a Japanese character, or <tt>#0</tt> instead of an empty string for <tt>Trim(' ')</tt>.</li>
+        <li>When called with a <tt>Variant</tt>, they could turn non-ANSI characters into question marks.</li>
+      </ul>
+      </li>
+      <li>Support function <tt>Pos</tt>:
+      <ul>
+        <li>On a Chinese, Japanese, or Korean system, it could return a wrong result when searching text in that language for a single character, for an <tt>AnsiString</tt>, or for a string written with character codes, such as with <tt>Pos('=', Line)</tt> or <tt>Pos(#13#10, S)</tt>. On any system, it could also find a match that isn't there when the text contained non-ANSI characters, such as with <tt>Pos('?', S)</tt>.</li>
+        <li>When called with a <tt>Variant</tt>, it could return a wrong result.</li>
+      </ul>
+      </li>
+      <li>Support functions <tt>AnsiUpperCase</tt> and <tt>AnsiLowerCase</tt> turned non-ANSI characters into question marks, and removed diacritics from some characters.</li>
+      <li>When called with a <tt>WideString</tt>, support functions <tt>UpperCase</tt> and <tt>LowerCase</tt> also converted letters other than <tt>a</tt> to <tt>z</tt> and <tt>A</tt> to <tt>Z</tt>, such as <tt>é</tt>, unlike when called with a <tt>String</tt>. To convert such letters, <tt>AnsiUpperCase</tt> and <tt>AnsiLowerCase</tt> should be used instead.</li>
+      <li>On a Chinese, Japanese, or Korean system, support function <tt>Trim</tt> could return a wrong result when called with an <tt>AnsiString</tt> that held text outside the system code page, such as UTF-8 text loaded with <tt>LoadStringFromFile</tt>.</li>
+      <li>When a string literal is concatenated to a character code, such as in <tt>#9 + 'ɯɐɹƃoɹd ʎɯ'</tt>, the result could be wrong. Such a result is now a <tt>String</tt>, so the aforementioned <tt>TStream</tt> note applies to it.</li>
+      <li><i>Documentation fix:</i> The <a href="https://jrsoftware.org/inno-setup/documentation/?topic=isxfunc_taskdialogmsgbox">documentation</a> of support function <tt>TaskDialogMsgBox</tt> and the <tt><a href="https://raw.githubusercontent.com/jrsoftware/issrc/refs/heads/main/Examples/CodeClasses.iss">CodeClasses.iss</a></tt> example script used <tt>#13#10</tt> to separate a button label from its button note, but the <tt>#13</tt> adds an empty line to the button label. The documentation and the example script have now been corrected to use <tt>#10</tt>. If your script passes button labels with <tt>#13#10</tt> to <tt>TaskDialogMsgBox</tt> or <tt>SuppressibleTaskDialogMsgBox</tt>, replace it with <tt>#10</tt>.</li>
+    </ul>
+    </li>
+    <li>Removed undocumented support functions <tt>StrGet</tt>, <tt>StrGet2</tt>, <tt>StrSet</tt>, <tt>WStrGet</tt>, and <tt>WStrSet</tt>. Use string indexing, such as <tt>S[I]</tt>, instead.</li>
   </ul>
   </li>
-  <li><i>Fix:</i> In both Setup and the Compiler IDE, checkboxes and radio buttons in lists could be clipped on the left when the first monitor wasn't the primary monitor and used a lower scaling than the primary monitor.</li>
-  <li><i>Fix:</i> <tt>WizardStyle</tt> modifiers <tt>excludelightbuttons</tt> and <tt>excludelightcontrols</tt> didn't apply to some controls, such as the <i>Browse...</i> button on the <i>Select Start Menu Folder</i> page and, for <tt>excludelightcontrols</tt>, the progress bar (broken since 6.7.0).</li>
-  <li><i>Fix:</i> ISPP support function <tt>FileSize</tt> returned 0 for a directory and the size of the first matching file for a file name with wildcards, instead of -1 as documented, and 0 for a symbolic link, instead of the size of its target.</li>
-  <li><i>Fix:</i> The <tt><a href="https://raw.githubusercontent.com/jrsoftware/issrc/refs/heads/main/Examples/DownloadFiles.iss">DownloadFiles.iss</a></tt> and <tt><a href="https://raw.githubusercontent.com/jrsoftware/issrc/refs/heads/main/Examples/CodeDownloadFiles.iss">CodeDownloadFiles.iss</a></tt> example scripts failed because the URL they used to download the latest Inno Setup installer is no longer available. They now download <tt>ISSigTool.exe</tt> instead.</li>
-  <li><i>Documentation fix:</i> The documentation of <tt>[Setup]</tt> section directives <tt><a href="https://jrsoftware.org/inno-setup/documentation/?topic=setup_wizardimagefile">WizardImageFile</a></tt> and <tt><a href="https://jrsoftware.org/inno-setup/documentation/?topic=setup_wizardbackimagefile">WizardBackImageFile</a></tt> listed the wrong image area size at 250% DPI (wrong since 6.6.0 and 6.7.0, respectively). It now lists 551&times;1055 and 1630&times;1181, instead of 534&times;1022 and 1630&times;1148.</li>
-  <li>Updated the 7-Zip and LZMA SDK source code used by Inno Setup to version 26.06, the Scintilla source code to version 5.6.6, and the zlib source code to version 1.4.</li>
+  <li>A process started with the credentials of the user that started Setup originally, such as by a <tt>[Run]</tt> section entry with the <tt>postinstall</tt> flag, now never inherits Setup's RedirectionGuard mitigation. Inno Setup 7.1.1 already did this if Setup had to request administrative privileges when it started. Now it also applies if it didn't, for example if <tt>PrivilegesRequired</tt> is set to <tt>lowest</tt>, or if Setup was started with administrative privileges already. To make this possible, Setup now always starts a second Setup process when <tt>RedirectionGuard</tt> is set to <tt>yes</tt> (which is the default), and not only when it has to request administrative privileges. If you were using the <tt>[Code]</tt> section to pass environment variables to a process started as the original user, then this no longer works. Before it worked if Setup didn't have to request administrative privileges.</li>
+  <li><i>Fixes:</i>
+  <ul>
+    <li>In both Setup and the Compiler IDE, checkboxes and radio buttons in lists could be clipped on the left when the first monitor wasn't the primary monitor and used a lower scaling than the primary monitor.</li>
+    <li><tt>WizardStyle</tt> modifiers <tt>excludelightbuttons</tt> and <tt>excludelightcontrols</tt> didn't apply to some controls, such as the <i>Browse...</i> button on the <i>Select Start Menu Folder</i> page and, for <tt>excludelightcontrols</tt>, the progress bar (broken since 6.7.0).</li>
+    <li>With <tt>WizardStyle</tt> modifier <tt>includetitlebar</tt>, the wizard and other windows were slightly too wide, leaving a gap on the right side.</li>
+    <li>A relative file name specified with Uninstall command-line parameter <tt>/LOG=</tt> was resolved against the system directory instead of the current directory.</li>
+    <li>ISPP support function <tt>FileSize</tt> returned 0 for a directory and the size of the first matching file for a file name with wildcards, instead of -1 as documented, and 0 for a symbolic link, instead of the size of its target.</li>
+    <li>The <tt><a href="https://raw.githubusercontent.com/jrsoftware/issrc/refs/heads/main/Examples/DownloadFiles.iss">DownloadFiles.iss</a></tt> and <tt><a href="https://raw.githubusercontent.com/jrsoftware/issrc/refs/heads/main/Examples/CodeDownloadFiles.iss">CodeDownloadFiles.iss</a></tt> example scripts failed because the URL they used to download the latest Inno Setup installer is no longer available. They now download <tt>ISSigTool.exe</tt> instead.</li>
+    <li><i>Documentation fix:</i> The documentation of <tt>[Setup]</tt> section directives <tt><a href="https://jrsoftware.org/inno-setup/documentation/?topic=setup_wizardimagefile">WizardImageFile</a></tt> and <tt><a href="https://jrsoftware.org/inno-setup/documentation/?topic=setup_wizardbackimagefile">WizardBackImageFile</a></tt> listed the wrong image area size at 250% DPI (wrong since 6.6.0 and 6.7.0, respectively). It now lists 551&times;1055 and 1630&times;1181, instead of 534&times;1022 and 1630&times;1148.</li>
+  </ul>
+  </li>
+  <li>Updated the 7-Zip and LZMA SDK source code used by Inno Setup to version 26.06, the Scintilla source code to version 5.7.0, and the zlib source code to version 1.4.</li>
+  <li>Updated the icons of the Compiler IDE, the Command-Line Compiler (ISCC), and <tt>.iss</tt> script files to use the updated Inno Setup logo.</li>
   <li>Removed support for the undocumented <tt>PrivilegesRequired</tt> value <tt>poweruser</tt>, the undocumented <tt>Permissions</tt> identifier <tt>powerusers</tt>, and undocumented support function <tt>IsPowerUserLoggedOn</tt>.</li>
   <li>Added official Uzbek translation.</li>
+  <li>Updated the official Traditional Chinese translation.</li>
   <li>Other minor improvements and fixes.</li>
 </ul>
 
@@ -261,7 +304,7 @@ For conditions of distribution and use, see <tt><a href="files/is/license.txt">L
     <li>On the <i>Preparing to Install</i> wizard page, after an error, clicking Back and then Install again could place the options to close or not close the applications partly or fully outside the page (broken since 5.5.0).</li>
     <li>Setup crashed at startup if <tt>[Setup]</tt> section directive <tt>Encryption</tt> was set to <tt>full</tt> and the compression method was <tt>zip</tt> or <tt>bzip</tt> (broken since full encryption was introduced in 6.5.0).</li>
     <li>A console program started by support function <tt>ExecAndLogOutput</tt> or <tt>ExecAndLogOutputWithNativeSysDir</tt> with <tt>OnLog</tt> set to <tt>nil</tt> showed a console window if logging wasn't enabled, instead of always being hidden as documented. The same applied to <tt>[Run]</tt> and <tt>[UninstallRun]</tt> section entries with the <tt>logoutput</tt> flag (broken since these were introduced in 6.3.0).</li>
-    <li>When <tt>[Setup]</tt> section directive <tt><a href="https://jrsoftware.org/ishelp/index.php?topic=setup_redirectionguard">RedirectionGuard</a></tt> was enabled (which it is by default), the RedirectionGuard mitigation was inherited by any child processes, which wasn't as documented. For child processes started by Setup with the (normally non-elevated) credentials of the user that started Setup initially, such as those started by <tt>[Run]</tt> section entries with the <tt>runasoriginaluser</tt> or <tt>postinstall</tt> flag, this also wasn't as intended (broken since RedirectionGuard support was introduced in 6.7.0). This is no longer the case for such processes. Notes:
+    <li>When <tt>[Setup]</tt> section directive <tt><a href="https://jrsoftware.org/ishelp/index.php?topic=setup_redirectionguard">RedirectionGuard</a></tt> was enabled (which it is by default), the RedirectionGuard mitigation was inherited by any child processes, which wasn't as documented. For child processes started by Setup with the (normally non-elevated) credentials of the user that started Setup originally, such as those started by <tt>[Run]</tt> section entries with the <tt>runasoriginaluser</tt> or <tt>postinstall</tt> flag, this also wasn't as intended (broken since RedirectionGuard support was introduced in 6.7.0). This is no longer the case for such processes. Notes:
     <ul>
       <li>If Setup didn't have to request administrative privileges, for example because <tt>[Setup]</tt> section directive <tt>PrivilegesRequired</tt> is set to <tt>lowest</tt>, or because Setup was started with administrative privileges already, the RedirectionGuard mitigation is still inherited. This will be addressed in a future version.</li>
       <li>Most applications aren't affected by RedirectionGuard, but they might be, for example when your users load files from their OneDrive Personal Vault.</li>
@@ -661,7 +704,7 @@ For conditions of distribution and use, see <tt><a href="files/is/license.txt">L
   <li>Fixes backported from <a href="https://jrsoftware.org/isdl.php#v7">Inno Setup 7</a>:
   <ul>
     <li>Pascal Scripting: When a COM object or a variant array was passed as an argument to a method of a <a href="https://jrsoftware.org/ishelp/index.php?topic=scriptautomation">COM Automation object</a>, such as in <tt>ParentNode.appendChild(ChildNode)</tt>, or assigned to a property of one, it was released one time too many. This could cause access violations, for example when using MSXML after installing a September 2026 Windows update with a new MSXML version, such as KB5124007 or KB5124008.</li>
-    <li>When <tt>[Setup]</tt> section directive <tt><a href="https://jrsoftware.org/ishelp/index.php?topic=setup_redirectionguard">RedirectionGuard</a></tt> was enabled (which it is by default), the RedirectionGuard mitigation was inherited by any child processes, which wasn't as documented. For child processes started by Setup with the (normally non-elevated) credentials of the user that started Setup initially, such as those started by <tt>[Run]</tt> section entries with the <tt>runasoriginaluser</tt> or <tt>postinstall</tt> flag, this also wasn't as intended (broken since RedirectionGuard support was introduced in 6.7.0). This is no longer the case for such processes. Notes:
+    <li>When <tt>[Setup]</tt> section directive <tt><a href="https://jrsoftware.org/ishelp/index.php?topic=setup_redirectionguard">RedirectionGuard</a></tt> was enabled (which it is by default), the RedirectionGuard mitigation was inherited by any child processes, which wasn't as documented. For child processes started by Setup with the (normally non-elevated) credentials of the user that started Setup originally, such as those started by <tt>[Run]</tt> section entries with the <tt>runasoriginaluser</tt> or <tt>postinstall</tt> flag, this also wasn't as intended (broken since RedirectionGuard support was introduced in 6.7.0). This is no longer the case for such processes. Notes:
     <ul>
       <li>If Setup didn't have to request administrative privileges, for example because <tt>[Setup]</tt> section directive <tt>PrivilegesRequired</tt> is set to <tt>lowest</tt>, or because Setup was started with administrative privileges already, the RedirectionGuard mitigation is still inherited. This will be addressed in a future version of Inno Setup 7.</li>
       <li>Most applications aren't affected by RedirectionGuard, but they might be, for example when your users load files from their OneDrive Personal Vault.</li>

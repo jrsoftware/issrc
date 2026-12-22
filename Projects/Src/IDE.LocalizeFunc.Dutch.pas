@@ -15,7 +15,7 @@ uses
   IDE.LocalizeFunc;
 
 const
-  DutchIDETranslations: array [0..1016] of TTranslationPair = (
+  DutchIDETranslations: array [0..1019] of TTranslationPair = (
     (English: 'Command-line usage:'; Localized: 'Opdrachtregelgebruik:'),
     (English: 'Examples:'; Localized: 'Voorbeelden:'),
     (English: 'script file'; Localized: 'scriptbestand'),
@@ -393,9 +393,11 @@ const
     (English: 'Follow cursor'; Localized: 'Cursor volgen'),
     (English: 'Quote new directive values'; Localized: 'Nieuwe directiefwaarden in aanhalingstekens zetten'),
     (English: 'Quote new parameter values'; Localized: 'Nieuwe parameterwaarden in aanhalingstekens zetten'),
+    (English: 'Sort [Code] declarations alphabetically'; Localized: '[Code]-declaraties alfabetisch sorteren'),
     (English: '&Help'; Localized: '&Help'),
     (English: 'Always show slider'; Localized: 'Schuifregelaar altijd tonen'),
     (English: 'Show on left'; Localized: 'Aan de linkerkant tonen'),
+    (English: 'Sort [Code] routines alphabetically'; Localized: '[Code]-routines alfabetisch sorteren'),
     (English: '&Build'; Localized: 'B&ouwen'),
     (English: '&Compile'; Localized: '&Compileren'),
     (English: 'S&top Compile'; Localized: 'Compileren s&toppen'),
@@ -491,6 +493,7 @@ const
     (English: 'Show whitespace'; Localized: 'Witruimte tonen'),
     (English: 'Smart Home key'; Localized: 'Slimme Home-toets'),
     (English: ' Minimap '; Localized: ' Minimap '),
+    (English: ' Navigator '; Localized: ' Navigator '),
     (English: '&Associate .%1 files with this compiler'; Localized: '.%1-bestanden &aan deze compiler koppelen'),
     (English: '&Windows registry file (.%1) to import:'; Localized: '&Windows-registerbestand (.%1) om te importeren:'),
     (English: 'B&rowse...'; Localized: 'Bladere&n...'),

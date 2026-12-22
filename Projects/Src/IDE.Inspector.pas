@@ -128,6 +128,7 @@ type
       FShowAllKnownDirectivesSuppressedNote: Boolean;
       FQuoteNewParameterValues: Boolean;
       FQuoteNewDirectiveValues: Boolean;
+      FSortCodeDeclarations: Boolean;
     class constructor Create;
     class procedure SortValueList(var AValues: TArray<String>); static;
     procedure InvalidateChangedRows;
@@ -137,7 +138,8 @@ type
     function SelectedRowResolves: Boolean;
     function GetSelectedRowValuePositions(
       const AMaxCount: Integer = 0): TArray<TValuePosition>;
-    function TryGetSelectedCodeRowMemoLine(out AMemoLine: Integer): Boolean;
+    function TryGetCodeRowMemoLine(const AItem: TJvCustomInspectorItem;
+      out AMemoLine: Integer): Boolean;
     function GetRowValueSignature(const ARow: TInspectorRow): String;
     function RowGetAsOrdinal(const ARow: TInspectorRow): Int64; overload;
     procedure RowGetAsOrdinal(Sender: TJvCustomInspectorItem; var Value: Int64); overload;
@@ -176,6 +178,7 @@ type
     procedure SetQuoteNewParameterValues(const Value: Boolean);
     procedure SetShowAllKnownDirectives(const Value: Boolean);
     procedure SetShowAllKnownDirectivesSuppressedNote(const Value: Boolean);
+    procedure SetSortCodeDeclarations(const Value: Boolean);
     procedure UpdateFromCaret(const AForceRebuildNow: Boolean); overload;
     procedure UpdateNote;
   public
@@ -195,6 +198,7 @@ type
     function GoToSelectedRow: Boolean;
     function CanRemoveSelectedRow: Boolean;
     procedure RemoveSelectedRow;
+    function ShowingCodeSection: Boolean;
     function ShowingDirectiveSection: Boolean;
     function ShowingParameterSectionEntry: Boolean;
     procedure SetActiveFactory(const AFactory: TLiveScriptObjectFactory;
@@ -214,6 +218,8 @@ type
       write SetQuoteNewParameterValues;
     property QuoteNewDirectiveValues: Boolean read FQuoteNewDirectiveValues
       write SetQuoteNewDirectiveValues;
+    property SortCodeDeclarations: Boolean read FSortCodeDeclarations
+      write SetSortCodeDeclarations;
     property JvInspector: TJvInspector read FJvInspector;
     property DividerWidth: Integer read GetDividerWidth write SetDividerWidth;
   end;
@@ -500,7 +506,7 @@ function TInspector.CanGoToSelectedRow: Boolean;
 begin
   var MemoLine: Integer;
   Result := (Length(GetSelectedRowValuePositions(1)) > 0) or
-    TryGetSelectedCodeRowMemoLine(MemoLine);
+    TryGetCodeRowMemoLine(FJvInspector.Selected, MemoLine);
 end;
 
 function TInspector.GetSelectedRowValuePositions(
@@ -550,14 +556,13 @@ begin
   end;
 end;
 
-function TInspector.TryGetSelectedCodeRowMemoLine(
+function TInspector.TryGetCodeRowMemoLine(const AItem: TJvCustomInspectorItem;
   out AMemoLine: Integer): Boolean;
 { Fails for the rows with the Parameters and Locals labels, and for Result rows }
 begin
   AMemoLine := -1;
-  const Item = FJvInspector.Selected;
   var Row: TInspectorRow;
-  if (Item = nil) or not TryGetRow(Item, Row) or (Row.Kind <> rkCode) or
+  if (AItem = nil) or not TryGetRow(AItem, Row) or (Row.Kind <> rkCode) or
      FRebuildPending or (FLiveCodeSection = nil) or
      not FLiveCodeSection.Valid then
     Exit(False);
@@ -823,7 +828,7 @@ begin
 
   { For [Code] simply go to the line without selecting anything }
   var MemoLine: Integer;
-  if TryGetSelectedCodeRowMemoLine(MemoLine) then begin
+  if TryGetCodeRowMemoLine(FJvInspector.Selected, MemoLine) then begin
     { Also see IDE.Navigator's GoToLine }
     Memo.EnsurePositionInViewVertically(Memo.GetPositionFromLine(MemoLine));
     Memo.CaretLine := MemoLine;
@@ -886,6 +891,11 @@ begin
   ForceFinishEdit(True);
 
   RowRemove(Row);
+end;
+
+function TInspector.ShowingCodeSection: Boolean;
+begin
+  Result := FLiveCodeSection <> nil;
 end;
 
 function TInspector.ShowingDirectiveSection: Boolean;
@@ -1453,6 +1463,20 @@ procedure TInspector.UpdateFromCaret(const AForceRebuildNow: Boolean);
       Result.Flags := Result.Flags + [iifNameDblClickEvent];
   end;
 
+  procedure SortCodeCategoryRows(const ACategory: TJvCustomInspectorItem);
+  begin
+    if FSortCodeDeclarations and (ACategory <> nil) then
+      ACategory.SortItems(TComparer<TJvCustomInspectorItem>.Construct(
+        function(const Left, Right: TJvCustomInspectorItem): Integer
+        begin
+          Result := CompareText(Left.DisplayName, Right.DisplayName);
+          var LeftLine, RightLine: Integer;
+          if (Result = 0) and TryGetCodeRowMemoLine(Left, LeftLine) and
+             TryGetCodeRowMemoLine(Right, RightLine) then
+            Result := LeftLine - RightLine; { Sort by declaration order }
+        end));
+  end;
+
   function AnyRoutineChildMatchesFilter(const ARoutine: TCodeSectionRoutine): Boolean;
   begin
     for var I := 0 to ARoutine.ParameterCount-1 do
@@ -1533,6 +1557,7 @@ procedure TInspector.UpdateFromCaret(const AForceRebuildNow: Boolean);
           AddCodeRow(Item, 'Result', ckRoutineResult, I); { Adds a child to Item }
       end;
     end;
+    SortCodeCategoryRows(RoutinesCategory);
   end;
 
   function AnonymousInterfaceRowName(const ATypeName: String): String;
@@ -1601,6 +1626,7 @@ procedure TInspector.UpdateFromCaret(const AForceRebuildNow: Boolean);
         AddCodeInterfaceMethodRows(TypesCategory, TypeItem, I, KeepAllMethods);
       end;
     end;
+    SortCodeCategoryRows(TypesCategory);
   end;
 
   procedure AddCodeSymbolRows;
@@ -1623,6 +1649,7 @@ procedure TInspector.UpdateFromCaret(const AForceRebuildNow: Boolean);
         AddCodeRow(SymbolsCategory, Declaration.Name, ckGlobalVariable, I);
       end;
     end;
+    SortCodeCategoryRows(SymbolsCategory);
   end;
 
   function FindItemByID(const AID: String; const AIDIncludesIndex: Boolean;
@@ -2805,6 +2832,15 @@ begin
   if Value <> FShowAllKnownDirectivesSuppressedNote then begin
     FShowAllKnownDirectivesSuppressedNote := Value;
     UpdateNote;
+  end;
+end;
+
+procedure TInspector.SetSortCodeDeclarations(const Value: Boolean);
+begin
+  if Value <> FSortCodeDeclarations then begin
+    FSortCodeDeclarations := Value;
+    FRowSetSignature := ''; { Force a rebuild, see UpdateFromCaret's early exit }
+    UpdateFromCaret;
   end;
 end;
 

@@ -931,6 +931,10 @@ object MainForm: TMainForm
           Caption = 'Quote new parameter values'
           OnClick = PInspectorQuoteNewParameterValuesClick
         end
+        object PInspectorSortCodeDeclarations: TMenuItem
+          Caption = 'Sort [Code] declarations alphabetically'
+          OnClick = PInspectorSortCodeDeclarationsClick
+        end
         object N27: TMenuItem
           Caption = '-'
         end
@@ -950,6 +954,15 @@ object MainForm: TMainForm
         object PMinimapShowOnLeft: TMenuItem
           Caption = 'Show on left'
           OnClick = PMinimapShowOnLeftClick
+        end
+      end
+      object NavigatorPopupMenu: TMenuItem
+        Caption = 'NavigatorPopupMenu'
+        Visible = False
+        OnClick = NavigatorPopupMenuClick
+        object PNavigatorSortRoutines: TMenuItem
+          Caption = 'Sort [Code] routines alphabetically'
+          OnClick = PNavigatorSortRoutinesClick
         end
       end
     end

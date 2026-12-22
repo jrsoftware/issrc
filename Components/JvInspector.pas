@@ -35,7 +35,7 @@ unit JvInspector;
 interface
 
 uses
-  SysUtils, Classes, Generics.Collections,
+  SysUtils, Classes, Generics.Collections, Generics.Defaults,
   Windows, Messages, Graphics, Controls, StdCtrls, ImgList;
 
 type
@@ -327,6 +327,7 @@ type
     procedure InitEdit; dynamic;
     procedure DoneEdit(const CancelEdits: Boolean = False); dynamic;
     procedure ScrollInView(const ACenter: Boolean);
+    procedure SortItems(const AComparer: IComparer<TJvCustomInspectorItem>);
     property Count: NativeInt read GetCount;
     property DisplayName: string read FDisplayName write FDisplayName;
     property DisplayValue: string read GetDisplayValue write SetDisplayValue;
@@ -2823,6 +2824,13 @@ begin
     if ViewIdx < Inspector.GetVisibleCount then
       Inspector.TopIndex := ViewIdx;
   end;
+end;
+
+procedure TJvCustomInspectorItem.SortItems(
+  const AComparer: IComparer<TJvCustomInspectorItem>);
+begin
+  FItems.Sort(AComparer);
+  InvalidateList;
 end;
 
 //=== { TJvInspectorCustomCategoryItem } =====================================

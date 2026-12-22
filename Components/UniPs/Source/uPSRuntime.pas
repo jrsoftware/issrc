@@ -5106,11 +5106,16 @@ begin
             Cmd := PSGetUInt(var1, var1type);
             if Cmd >= Cardinal(TPSTypeRec_Set(var2Type).aBitSize) then
             begin
-              cmd_Err(erOutofRecordRange);
-              Result := False;
-              Exit;
-            end;
-            Set_membership(Cmd, var2, b);
+              { The compiler allows a WideChar with a set of AnsiChar }
+              if var1Type.BaseType <> btWideChar then
+              begin
+                cmd_Err(erOutofRecordRange);
+                Result := False;
+                Exit;
+              end;
+              b := False;
+            end else
+              Set_membership(Cmd, var2, b);
             SetBoolean(b, Result);
           end else
           begin
@@ -8618,6 +8623,16 @@ begin
   end;
 end;
 
+{ Tells whether a function with an AnyString parameter takes the argument as
+  a UnicodeString. It takes a Variant as one, as Delphi does, except a Variant
+  holding an AnsiString, for backward compatibility. }
+function IsUnicodeStringArgument(Argument: PPSVariant): Boolean;
+begin
+  Result := (Argument.FType.BaseType = btUnicodeString) or
+    ((Argument.FType.BaseType = btVariant) and
+    (TVarData(PPSVariantVariant(Argument).Data).VType <> varString));
+end;
+
 function DefProc(Caller: TPSExec; p: TPSExternalProcRec; Global, Stack: TPSStack): Boolean;
 var
   temp: TPSVariantIFC;
@@ -8637,7 +8652,15 @@ begin
     1: Stack.SetInt(-1, StrToInt(Stack.GetAnsiString(-2))); // strtoint
     2: Stack.SetInt(-1, StrToIntDef(Stack.GetAnsiString(-2), Stack.GetInt(-3))); // strtointdef
     3:
-      if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString then
+      { In an AnsiString S, a character can take more than one byte, such as in
+        Japanese text. A UnicodeString or WideString SubStr gives a position in
+        characters, and any other SubStr a position in bytes. That is same as in
+        Delphi, except for a Char SubStr. In that case Delphi issues a warning, and
+        we just do what's right, and backward compatible. }
+      if (Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString) or
+        ((Stack.GetItem(Stack.Count -2)^.FType.BaseType <> btWideString) and
+        ((Stack.GetItem(Stack.Count -3)^.FType.BaseType in [btWideString, btWideChar]) or
+        IsUnicodeStringArgument(Stack.GetItem(Stack.Count -3)))) then
         Stack.SetInt(-1, Pos(Stack.GetUnicodeString(-2), Stack.GetUnicodeString(-3)))// pos
       else
       if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
@@ -8648,7 +8671,7 @@ begin
       if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
         Stack.SetWideString(-1, Copy(Stack.GetWideString(-2), Stack.GetInt(-3), Stack.GetInt(-4))) // copy
       else
-      if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString then
+      if IsUnicodeStringArgument(Stack.GetItem(Stack.Count -2)) then
         Stack.SetUnicodeString(-1, Copy(Stack.GetUnicodeString(-2), Stack.GetInt(-3), Stack.GetInt(-4))) // copy
       else
         Stack.SetAnsiString(-1, Copy(Stack.GetAnsiString(-2), Stack.GetInt(-3), Stack.GetInt(-4))); // copy
@@ -8706,17 +8729,6 @@ begin
               end;
               Stack.SetInt(-1,Ord(tbtstring(temp.Dta^)[i]));
             end;
-          btUnicodeString:
-            begin
-              I := Stack.GetInt(-3);
-              if (i<1) or (i>length(tbtUnicodeString(temp.Dta^))) then
-              begin
-                Caller.CMD_Err2(erCustomError, tbtString(RPS_OutOfStringRange));
-                Result := True;
-                exit;
-              end;
-              Stack.SetInt(-1,Ord(tbtUnicodeString(temp.Dta^)[i]));
-            end;
 
         else
           begin
@@ -8745,17 +8757,6 @@ begin
               end;
               tbtstring(temp.Dta^)[i] := tbtchar(Stack.GetInt(-1));
             end;
-          btUnicodeString:
-            begin
-              I := Stack.GetInt(-2);
-              if (i<1) or (i>length(tbtUnicodeString(temp.Dta^))) then
-              begin
-                Caller.CMD_Err2(erCustomError, tbtString(RPS_OutOfStringRange));
-                Result := True;
-                exit;
-              end;
-              tbtUnicodeString(temp.Dta^)[i] := WideChar(Stack.GetInt(-1));
-            end;
 
         else
           begin
@@ -8765,28 +8766,28 @@ begin
         end;
       end;
     10:
-      if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString then
+      if IsUnicodeStringArgument(Stack.GetItem(Stack.Count -2)) then
         Stack.SetUnicodeString(-1, UpperCase(Stack.GetUnicodeString(-2))) // Uppercase
       else
       if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
-        Stack.SetWideString(-1, WideUpperCase(Stack.GetWideString(-2))) // Uppercase
+        Stack.SetWideString(-1, UpperCase(Stack.GetWideString(-2))) // Uppercase
       else
-        Stack.SetAnsiString(-1, FastUppercase(Stack.GetAnsiString(-2))); // Uppercase
+        Stack.SetAnsiString(-1, UpperCase(Stack.GetAnsiString(-2))); // Uppercase
     11:
-      if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString then
-        Stack.SetUnicodeString(-1, LowerCase(Stack.GetUnicodeString(-2))) // Uppercase
+      if IsUnicodeStringArgument(Stack.GetItem(Stack.Count -2)) then
+        Stack.SetUnicodeString(-1, LowerCase(Stack.GetUnicodeString(-2))) // LowerCase
       else
       if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
-        Stack.SetWideString(-1, WideLowerCase(Stack.GetWideString(-2))) // Uppercase
+        Stack.SetWideString(-1, LowerCase(Stack.GetWideString(-2))) // LowerCase
       else
-        Stack.SetAnsiString(-1, FastLowercase(Stack.GetAnsiString(-2)));// LowerCase
+        Stack.SetAnsiString(-1, LowerCase(Stack.GetAnsiString(-2)));// LowerCase
     12:
-      if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString then
+      if IsUnicodeStringArgument(Stack.GetItem(Stack.Count -2)) then
         Stack.SetUnicodeString(-1, SysUtils.Trim(Stack.GetUnicodestring(-2))) // Trim
       else if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
         Stack.SetWideString(-1, SysUtils.Trim(Stack.GetWideString(-2))) // Trim
       else
-        Stack.SetAnsiString(-1, AnsiString(SysUtils.Trim(String(Stack.GetAnsiString(-2)))));// Trim
+        Stack.SetAnsiString(-1, AnsiStrings.Trim(Stack.GetAnsiString(-2)));// Trim
     13: Stack.SetInt(-1, Length(Stack.GetAnsiString(-2))); // Length
     14: // SetLength
       begin
@@ -8809,7 +8810,7 @@ begin
     23: Stack.SetReal(-1, StrToFloat(Stack.GetAnsiString(-2))); // StrToFloat
     24: Stack.SetAnsiString(-1, FloatToStr(Stack.GetReal(-2)));// FloatToStr
     25:
-    if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString then
+    if IsUnicodeStringArgument(Stack.GetItem(Stack.Count -2)) then
       Stack.SetUnicodeString(-1, upadL(Stack.GetUnicodeString(-2), Stack.GetInt(-3))) //  PadL
     else
     if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
@@ -8817,7 +8818,7 @@ begin
     else
       Stack.SetAnsiString(-1, PadL(Stack.GetAnsiString(-2), Stack.GetInt(-3))); //  PadL
     26:
-    if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString then
+    if IsUnicodeStringArgument(Stack.GetItem(Stack.Count -2)) then
       Stack.SetUnicodeString(-1, uPadR(Stack.GetUnicodeString(-2), Stack.GetInt(-3))) // PadR
     else
     if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
@@ -8825,7 +8826,7 @@ begin
     else
       Stack.SetAnsiString(-1, PadR(Stack.GetAnsiString(-2), Stack.GetInt(-3))); // PadR
     27:
-    if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btUnicodeString then
+    if IsUnicodeStringArgument(Stack.GetItem(Stack.Count -2)) then
       Stack.SetUnicodeString(-1, uPadZ(Stack.GetUnicodeString(-2), Stack.GetInt(-3)))// PadZ
     else
     if Stack.GetItem(Stack.Count -2)^.FType.BaseType = btWideString then
@@ -8882,8 +8883,8 @@ begin
     34: Stack.SetInt(-1, Caller.LastExProc); {ExceptionProc}
     35: Stack.SetInt(-1, Caller.LastExPos); {ExceptionPos}
     36: Stack.SetAnsiString(-1, PSErrorToString(TPSError(Stack.GetInt(-2)), Stack.GetAnsiString(-3))); {ExceptionToString}
-    37: Stack.SetAnsiString(-1, tbtString(AnsiUpperCase(string(Stack.GetAnsiString(-2))))); // AnsiUppercase
-    38: Stack.SetAnsiString(-1, tbtString(AnsiLowercase(string(Stack.GetAnsiString(-2))))); // AnsiLowerCase
+    37: Stack.SetString(-1, AnsiUpperCase(Stack.GetString(-2))); // AnsiUppercase
+    38: Stack.SetString(-1, AnsiLowercase(Stack.GetString(-2))); // AnsiLowerCase
     39: Stack.SetInt64(-1, StrToInt64(string(Stack.GetAnsiString(-2))));  // StrToInt64
     40: Stack.SetAnsiString(-1, tbtstring(SysUtils.IntToStr(Stack.GetInt64(-2))));// Int64ToStr
     41: Stack.SetInt64(-1, StrToInt64Def(string(Stack.GetAnsiString(-2)), Stack.GetInt64(-3))); // StrToInt64Def
@@ -9045,7 +9046,7 @@ begin
         Stack.SetInt(-1,length(tbtstring(arr.Dta^)));
         Result:=true;
       end;
-    btChar:
+    btChar, btWideChar:
       begin
         Stack.SetInt(-1, 1);
         Result:=true;
@@ -9252,8 +9253,8 @@ begin
   RegisterFunctionName('Delete', DefProc, Pointer(5), nil);
   RegisterFunctionName('Insert', DefProc, Pointer(6), nil);
 
-  RegisterFunctionName('StrGet', DefProc, Pointer(7), nil);
-  RegisterFunctionName('StrSet', DefProc, Pointer(8), nil);
+  RegisterFunctionName('!STRGET', DefProc, Pointer(7), nil);
+  RegisterFunctionName('!STRSET', DefProc, Pointer(8), nil);
   RegisterFunctionName('UpperCase', DefProc, Pointer(10), nil);
   RegisterFunctionName('LowerCase', DefProc, Pointer(11), nil);
   RegisterFunctionName('Trim', DefProc, Pointer(12), nil);
@@ -9314,8 +9315,8 @@ begin
   RegisterFunctionName('StrToUInt64Def', DefProc, Pointer(47), nil);
   RegisterFunctionName('SizeOf', DefProc, Pointer(42), nil);
 
-  RegisterFunctionName('WStrGet', DefProc, Pointer(43), nil);
-  RegisterFunctionName('WStrSet', DefProc, Pointer(44), nil);
+  RegisterFunctionName('!WSTRGET', DefProc, Pointer(43), nil);
+  RegisterFunctionName('!WSTRSET', DefProc, Pointer(44), nil);
 
   RegisterDelphiFunction(@_VarArrayGet, 'VarArrayGet', cdRegister);
   RegisterDelphiFunction(@_VarArraySet, 'VarArraySet', cdRegister);
