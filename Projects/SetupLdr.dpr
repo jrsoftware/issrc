@@ -528,7 +528,6 @@ begin
           DestF := TFile.Create(TempFile, fdCreateAlways, faWrite, fsNone);
           try
             GetMem(P, OffsetTable.UncompressedSizeEXE);
-            FillChar(P^, OffsetTable.UncompressedSizeEXE, 0);
             try
               Reader := TCompressedBlockReader.Create(SourceF, TLZMA1SmallDecompressor);
               try
