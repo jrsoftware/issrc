@@ -306,8 +306,6 @@ begin
 
   AssignCmdKey('Z', [ssShift, ssCtrl], SCI_REDO);
   
-  Call(SCI_SETSCROLLWIDTH, 1024 * GetTextWidth(0, 'X'), 0);
-
   IndicatorStyle[minSquiggly] := sisSquiggle; { Overwritten by TMainForm.SyncEditorOptions }
   Call(SCI_INDICSETFORE, minSquiggly, clRed); { May be overwritten by UpdateThemeColorsAndStyleAttributes }
 

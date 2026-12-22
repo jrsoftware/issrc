@@ -203,6 +203,7 @@ type
     function GetReadOnly: Boolean;
     class function GetReplaceTargetMessage(const ReplaceMode: TScintReplaceMode): Cardinal; static;
     function GetRightBlankMarginWidth: Integer;
+    function GetScrollWidth: Integer;
     class function GetSearchFlags(const Options: TScintFindOptions): Integer; static;
     function GetSelection: TScintRange;
     function GetSelectionAnchorPosition(Selection: Integer): Integer;
@@ -254,6 +255,7 @@ type
     procedure SetRawText(const Value: TScintRawString);
     procedure SetReadOnly(const Value: Boolean);
     procedure SetRightBlankMarginWidth(const Value: Integer);
+    procedure SetScrollWidth(const Value: Integer);
     procedure SetSelection(const Value: TScintRange);
     procedure SetSelectionAnchorPosition(Selection: Integer; const Value: Integer);
     procedure SetSelectionAnchorVirtualSpace(Selection: Integer;
@@ -499,6 +501,7 @@ type
     property RawTextLength: Integer read GetRawTextLength;
     property ReadOnly: Boolean read GetReadOnly write SetReadOnly;
     property RightBlankMarginWidth: Integer read GetRightBlankMarginWidth write SetRightBlankMarginWidth;
+    property ScrollWidth: Integer read GetScrollWidth write SetScrollWidth;
     property Selection: TScintRange read GetSelection write SetSelection;
     property SelectionAnchorPosition[Selection: Integer]: Integer read GetSelectionAnchorPosition write SetSelectionAnchorPosition;
     property SelectionAnchorVirtualSpace[Selection: Integer]: Integer read GetSelectionAnchorVirtualSpace write SetSelectionAnchorVirtualSpace;
@@ -1055,6 +1058,7 @@ begin
   Call(SCI_SETCOMMANDEVENTS, 0, 0);
   SetChangeNotifications(True);
   Call(SCI_SETCARETPERIOD, GetCaretBlinkTime, 0);
+  SetScrollWidth(1);
   Call(SCI_SETSCROLLWIDTHTRACKING, 1, 0);
   { The default popup menu conflicts with the VCL's PopupMenu }
   Call(SCI_USEPOPUP, 0, 0);
@@ -1655,6 +1659,11 @@ begin
   Result := Call(SCI_GETMARGINRIGHT, 0, 0);
 end;
 
+function TScintEdit.GetScrollWidth: Integer;
+begin
+  Result := Call(SCI_GETSCROLLWIDTH, 0, 0);
+end;
+
 class function TScintEdit.GetSearchFlags(const Options: TScintFindOptions): Integer;
 begin
   { Note: Scintilla ignores SCFIND_WHOLEWORD when SCFIND_REGEXP is set }
@@ -1995,10 +2004,10 @@ begin
       end;
     SCN_ZOOM:
       begin
+        if FLineNumbers or FFoldLevelNumbersOrLineState then
+          UpdateLineNumbersWidth; { Before OnZoom, so that its handler sees the final margin width }
         if Assigned(FOnZoom) then
           FOnZoom(Self);
-        if FLineNumbers or FFoldLevelNumbersOrLineState then
-          UpdateLineNumbersWidth;
       end;
   end;
 end;
@@ -2372,7 +2381,7 @@ procedure TScintEdit.SetDocumentPointer(const Value: Pointer);
   ChangeNotifications, Color, FillSelectionToEdge, FoldFlags, Font,
   FontQuality, HorizontalScrollBar, IndentationGuides, IndicatorStyle,
   InsertMode, LeftBlankMarginWidth, LineHeight, LineNumbers, LinesInWindow,
-  MainSelection, MarkerSymbol, RawCaretLineText, RightBlankMarginWidth,
+  MainSelection, MarkerSymbol, RawCaretLineText, RightBlankMarginWidth, ScrollWidth,
   TabMinimumWidth, Target, TopLine, UndoSelectionHistory, UseStyleAttributes,
   VerticalScrollBar, VirtualSpaceOptions, WordWrap, XOffset, Zoom, and the
   Caret*, Margin* and Selection* properties. Also what AddSelection,
@@ -2426,7 +2435,7 @@ procedure TScintEdit.SetDocumentPointer(const Value: Pointer);
    SCI_SETCOPYSEPARATOR, SCI_SETELEMENTCOLOUR, SCI_SETFOLDMARGIN*,
    SCI_SETMARGINCURSORN, SCI_SETMARGINMASKN, SCI_SETMARGINSENSITIVEN,
    SCI_SETMOUSEMAPPING, SCI_SETMULTIPASTE, SCI_SETMULTIPLESELECTION,
-   SCI_SETSCROLLWIDTH, SCI_SETVIEWWS, SCI_SETWHITESPACESIZE,
+   SCI_SETVIEWWS, SCI_SETWHITESPACESIZE,
    SCI_TARGETWHOLEDOCUMENT, and the SCI_INDICSET* messages other than
    SCI_INDICSETSTYLE. }
 begin
@@ -2639,6 +2648,11 @@ begin
       FOnModifiedChange(Self);
   end;
   Call(SCI_SETSAVEPOINT, 0, 0);
+end;
+
+procedure TScintEdit.SetScrollWidth(const Value: Integer);
+begin
+  Call(SCI_SETSCROLLWIDTH, Value, 0);
 end;
 
 procedure TScintEdit.SetSelection(const Value: TScintRange);
