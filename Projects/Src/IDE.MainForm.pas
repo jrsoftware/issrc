@@ -3741,12 +3741,13 @@ end;
 procedure TMainForm.SetInspectorVisible(const AVisible: Boolean);
 begin
   if InspectorPanel.Visible <> AVisible then begin
-    { Only with word wrap on can the width change move the caret vertically,
-      through rewrapping, both when showing and when hiding. Horizontal
-      changes with word wrap off are left alone: restoring those would scroll
-      the line starts out of view, which is just as bad or even worse.
-      Also the code for it would require recomputing virtual space
-      positioning. }
+    { With word wrap on, the width change can move the caret vertically through
+      rewrapping, both when showing and when hiding. With word wrap off, the
+      horizontal scrollbar can appear over the caret's line, which
+      TIDEScintEdit.Resize handles. Horizontal changes with word wrap off are
+      left alone: restoring those would scroll the line starts out of view,
+      which is just as bad or even worse. Also the code for it would require
+      recomputing virtual space positioning. }
     const KeepCaretInView = FOptions.WordWrap and
       FActiveMemo.IsPositionInViewVertically(FActiveMemo.CaretPosition);
     if AVisible then begin
@@ -3836,6 +3837,12 @@ begin
       FMinimap.SetMemo(FActiveMemo);
     FMinimap.Visible := AVisible;
     UpdateMinimapReservationsAndLayout;
+    if not AVisible and not FActiveMemo.WordWrap then begin
+      { Hide the horizontal scrollbar if no line is too wide anymore. Resets only if
+        all lines fit vertically, because otherwise a line out of view can still be
+        too wide. }
+      FActiveMemo.ResetScrollWidth(True);
+    end;
     if KeepCaretInView then
       FActiveMemo.ScrollCaretIntoView;
   end;

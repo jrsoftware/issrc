@@ -95,6 +95,8 @@ type
       FOpeningFile: Boolean;
       FUsed: Boolean; { The IDE only shows 1 memo at a time so can't use .Visible to check if a memo is used }
       FVerticalScrollBarWidthReserved: Boolean;
+      FLastSize: TSize; { See Resize }
+      FHadHorizontalScrollBar: Boolean; { See Resize }
       FIndicatorCount: array[TIDEScintIndicatorNumber] of Integer;
       FIndicatorHash: array[TIDEScintIndicatorNumber] of String;
       procedure AddComplexCommand(const ShortCut: TShortCut;
@@ -106,6 +108,7 @@ type
       procedure UpdateSmartHome;
   protected
     procedure CreateWnd; override;
+    procedure Resize; override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -479,6 +482,35 @@ begin
     ScrollWidth := NewScrollWidth;
   finally
     VerticalScrollBar := True; { Shows it only if it's still needed }
+  end;
+end;
+
+procedure TIDEScintEdit.Resize;
+{ Also runs when a scrollbar shows or hides, and while the window is being
+  created, before Call works. Showing is still False then. }
+begin
+  inherited;
+
+  const Size = TSize.Create(Width, Height);
+  if FLastSize <> Size then begin
+    FLastSize := Size;
+    if Showing and not WordWrap then begin
+      { Hide the horizontal scrollbar if no line is too wide anymore. Resets only if
+        all lines fit vertically, because otherwise a line out of view can still be
+        too wide. }
+      ResetScrollWidth(True);
+    end;
+  end;
+
+  const HasHorizontalScrollBar = GetWindowLong(Handle, GWL_STYLE) and WS_HSCROLL <> 0;
+  if FHadHorizontalScrollBar <> HasHorizontalScrollBar then begin
+    FHadHorizontalScrollBar := HasHorizontalScrollBar;
+    if Showing and HasHorizontalScrollBar and
+       not IsPositionInViewVertically(CaretPosition) and
+       IsPositionInViewVertically(CaretPosition, GetSystemMetrics(SM_CYHSCROLL)) then begin
+      { The horizontal scrollbar appears over the caret's line: scroll that line into view }
+      TopLine := GetVisibleLineFromDocLine(CaretLine) - Max(LinesInWindow, 1) + 1;
+    end;
   end;
 end;
 

@@ -398,7 +398,7 @@ type
     function GetWordEndPosition(const Pos: Integer; const OnlyWordChars: Boolean): Integer;
     function GetWordStartPosition(const Pos: Integer; const OnlyWordChars: Boolean): Integer;
     procedure HideLines(const StartLine, EndLine: Integer);
-    function IsPositionInViewVertically(const Pos: Integer): Boolean;
+    function IsPositionInViewVertically(const Pos: Integer; const ExtraViewHeight: Integer = 0): Boolean;
     class function KeyCodeAndShiftToKeyDefinition(const KeyCode: TScintKeyCode;
       Shift: TShiftState): TScintKeyDefinition; static;
     function MainSelTextEquals(const S: String;
@@ -1908,7 +1908,8 @@ begin
     System.SetCodePage(RawByteString(S), FCodePage, False);
 end;
 
-function TScintEdit.IsPositionInViewVertically(const Pos: Integer): Boolean;
+function TScintEdit.IsPositionInViewVertically(const Pos, ExtraViewHeight: Integer): Boolean;
+{ ExtraViewHeight is the height below the client area to count as in view too }
 var
   P: TPoint;
 begin
@@ -1917,7 +1918,7 @@ begin
     Exit(False);
 
   P := GetPointFromPosition(Pos);
-  Result := (P.Y >= 0) and (P.Y + GetLineHeight <= ClientHeight);
+  Result := (P.Y >= 0) and (P.Y + GetLineHeight <= ClientHeight + ExtraViewHeight);
 end;
 
 class function TScintEdit.KeyCodeAndShiftToKeyDefinition(
