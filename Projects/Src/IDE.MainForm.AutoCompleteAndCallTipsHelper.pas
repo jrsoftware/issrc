@@ -1081,9 +1081,9 @@ begin
       if LineText[AMemo.CaretColumn] = Ch then
         Dec(FCallTipState.BraceCount);
       if FCallTipState.BraceCount < 1 then
-        AMemo.CancelCallTip
-      else if FOptions.AutoCallTips then
-        _InitiateCallTip(AMemo, Ch);
+        AMemo.CancelCallTip;
+      if FOptions.AutoCallTips then
+        _InitiateCallTip(AMemo, Ch); { BraceCount only covers the current call, so the caret can still be inside an outer call }
     end else if Ch = '(' then begin
       Inc(FCallTipState.BraceCount);
       if FOptions.AutoCallTips then

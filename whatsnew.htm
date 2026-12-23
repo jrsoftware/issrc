@@ -178,6 +178,7 @@ For conditions of distribution and use, see <tt><a href="files/is/license.txt">L
     <ul>
       <li>A folded section could unfold by itself after an edit on its first line or anywhere above it (broken since section folding was introduced in 6.4.0).</li>
       <li>A script file name specified on the command line as <tt>\MyScript.iss</tt> or <tt>C:MyScript.iss</tt>, so without a drive or without a backslash after the drive, could open the wrong file because it didn't use the current directory.</li>
+      <li>After typing the closing parenthesis of a nested call, such as in <tt>MsgBox(IntToStr(1)</tt>, the parameter hint of the outer call didn't reappear (broken since 7.0.0).</li>
     </ul>
     </li>
   </ul>
