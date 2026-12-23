@@ -95,7 +95,7 @@ class function TMainFormAutoCompleteAndCallTipsHelper._InitiateAutoCompleteOrCal
 begin
   if PositionBeforeWordStartPos < WordStartLinePos then
     Exit(True);
-  AMemo.StyleNeeded(PositionBeforeWordStartPos); { Make sure the typed character has been styled }
+  AMemo.StyleNeeded(PositionBeforeWordStartPos + 1); { Make sure the typed character has been styled }
   const Style = AMemo.GetStyleAtPosition(PositionBeforeWordStartPos);
   if ISPPExpressionContext then
     Result := not TInnoSetupStyler.IsCommentOrISPPStringStyle(Style)
