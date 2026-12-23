@@ -241,6 +241,8 @@ Includes integrated support for zlib (zip), bzip2, Zstandard (zstd), and 7-Zip L
 
 <p>If the filename is not fully qualified, the compiler will look for it in the same directory as the file containing the <tt>#include</tt> directive. The filename may be prefixed by <tt>compiler:</tt>, in which case it looks for the file in the compiler directory. The filename may also be prefixed by <tt>userdocs:</tt>, in which case it looks for the file in the My Documents folder of the currently logged-in user.</p>
 
+<p>An included file should always start with a section header, even if the <tt>#include</tt> directive is already inside that section. This allows you to move the directive freely, and is needed for syntax highlighting and autocomplete in the Compiler IDE. If you use Inno Setup Preprocessor (ISPP), the first section header may be preceded by ISPP directives and by comments, but these comments should start with <tt>//</tt> instead of a semicolon. A file which contains only ISPP directives doesn't need a section header.</p>
+
 <p>A <tt><a name="preproc">#preproc</a></tt> directive is supported, which must be placed on the first line of the file and specifies whether to use the built-in preprocessor, which only supports the above <tt>#include</tt> directive, or to use Inno Setup Preprocessor (ISPP), which supports many more directives. The syntax is:</p>
 <precode>
 <ispp>#preproc</ispp> builtin
