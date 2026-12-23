@@ -453,6 +453,7 @@ type
     function TestRegularExpression(const S: String): Boolean;
     function TestRawRegularExpression(const S: TScintRawString): Boolean;
     procedure Undo;
+    procedure UpdateScrollBars;
     procedure UpdateStyleAttributes;
     function WordAtCaret: String;
     function WordAtCaretRange: TScintRange;
@@ -3150,6 +3151,15 @@ begin
     if Assigned(FOnLineNumbersWidthChange) then
       FOnLineNumbersWidthChange(Self);
   end;
+end;
+
+procedure TScintEdit.UpdateScrollBars;
+{ Scintilla skips scrollbar updates while its window is hidden, so call this
+  procedure after showing it }
+begin
+  if GetWindowLong(Handle, GWL_STYLE) and WS_VISIBLE = 0 then
+    Error('UpdateScrollBars: Window is hidden'); { Windows makes a hidden window visible on WM_SETREDRAW }
+  SendMessage(Handle, WM_SETREDRAW, 1, 0); { Makes Scintilla update the range and position of both scrollbars }
 end;
 
 procedure TScintEdit.UpdateStyleAttributes;

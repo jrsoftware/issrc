@@ -665,6 +665,7 @@ type
       const BeforeMainFileReload: Boolean = False): Boolean;
     procedure ReopenTabOrTabs(const HiddenFileIndex: Integer; const Activate: Boolean);
     procedure ResetAllMemosLineState;
+    procedure ResetMemoHorizontalScroll(const AMemo: TIDEScintEdit; const IsReload: Boolean = False);
     function SaveFile(const AMemo: TIDEScintFileEdit; const SaveAs: Boolean): Boolean;
     procedure SetBorderStyle(Value: TFormBorderStyle);
     procedure SetErrorLine(const AMemo: TIDEScintFileEdit; const ALine: Integer);
@@ -2038,6 +2039,14 @@ begin
     Application.Title := NewCaption;
 end;
 
+procedure TMainForm.ResetMemoHorizontalScroll(const AMemo: TIDEScintEdit; const IsReload: Boolean);
+begin
+  if not IsReload then
+    AMemo.XOffset := 0; { Lets ResetScrollWidth shrink to the new text }
+  if AMemo = FActiveMemo then { MemosTabSetClick handles the other memos }
+    AMemo.ResetScrollWidth;
+end;
+
 procedure TMainForm.NewMainFile(const IsReload: Boolean);
 var
   Memo: TIDEScintFileEdit;
@@ -2222,6 +2231,7 @@ begin
       NewMainFile;
       FMainMemo.Lines.Text := WizardForm.ResultScript;
       FMainMemo.ClearUndo;
+      ResetMemoHorizontalScroll(FMainMemo);
       if WizardForm.Result = wrComplete then begin
         FMainMemo.ForceModifiedState;
         if MsgBox(LFmtMessage(SWizardCompileNewScriptPrompt), LFmtMessage(SCompilerFormCaption), mbConfirmation, MB_YESNO) = IDYES then
@@ -2316,6 +2326,7 @@ procedure TMainForm.OpenFile(AMemo: TIDEScintFileEdit; AFilename: String;
 var
   Stream: TFileStream;
 begin
+  var TextChanged := False;
   AMemo.OpeningFile := True;
   try
     AFilename := PathExpand(AFilename);
@@ -2325,6 +2336,7 @@ begin
     try
       if IsReload then
         AMemo.BeginUndoAction;
+      TextChanged := True;
       if AMemo = FMainMemo then
         NewMainFile(IsReload)
       else begin
@@ -2384,6 +2396,8 @@ begin
     LoadBreakPointLinesAndUpdateLineMarkers(AMemo);
   finally
     AMemo.OpeningFile := False;
+    if TextChanged then
+      ResetMemoHorizontalScroll(AMemo, IsReload);
   end;
 end;
 
@@ -3053,8 +3067,10 @@ end;
 
 procedure TMainForm.FNewMainFileClick(Sender: TObject);
 begin
-  if ConfirmCloseFile(True) then
+  if ConfirmCloseFile(True) then begin
     NewMainFile;
+    ResetMemoHorizontalScroll(FMainMemo);
+  end;
 end;
 
 procedure TMainForm.FNewMainFileUserWizardClick(Sender: TObject);
@@ -3678,6 +3694,13 @@ end;
 
 procedure TMainForm.VWordWrapClick(Sender: TObject);
 begin
+  { Scintilla keeps widening the scroll width while word wrap is on, and uses it
+    again once word wrap is off. Resetting it while word wrap is still on sets it
+    to 1, and the next paint then widens it to fit the lines in view. Resetting it
+    afterwards would measure lines which are still wrapped, because Scintilla only
+    unwraps on the paint. }
+  if FOptions.WordWrap then
+    FActiveMemo.ResetScrollWidth;
   FOptions.WordWrap := not FOptions.WordWrap;
   SyncEditorOptions;
   UpdateMinimapReservationsAndLayout; { See CalculateMinimapWidths }
@@ -4298,6 +4321,8 @@ begin
       FInspector.ForceFinishEdit; { See SetInspectorVisible }
     UpdateMinimapReservation(NewActiveMemo); { Can be outdated: hidden memos aren't aligned }
     NewActiveMemo.Visible := True; { Aligns it and drops realign requests made meanwhile }
+    NewActiveMemo.ResetScrollWidth;
+    NewActiveMemo.UpdateScrollBars; { Scintilla doesn't update scrollbars for hidden memos }
     var OldActiveMemo := FActiveMemo;
     FActiveMemo := NewActiveMemo;
     ActiveControl := NewActiveMemo;
@@ -4806,9 +4831,9 @@ end;
 
 procedure TMainForm.UpdateMarginsAndSquigglyAndCaretWidths;
 { Update the widths of the memos' margins, including the minimap reservations,
-  and the minimap layout. Note: the width of the line numbers margin is fully
-  handled by TScintEdit. Should be called at startup, after DPI change, and
-  after options change. }
+  the minimap layout, and the scroll width of the active memo. Note: the width
+  of the line numbers margin is fully handled by TScintEdit. Should be called at
+  startup, after DPI change, and after options change. }
 begin
   var IconMarkersWidth := ToCurrentPPI(18); { 3 pixel margin on both sides of the icon }
   var BaseChangeHistoryWidth := ToCurrentPPI(6); { 6 = 2 pixel bar with 2 pixel margin on both sides because: "SC_MARK_BAR ... takes ... 1/3 of the margin width" }
@@ -4825,6 +4850,7 @@ begin
   end;
 
   UpdateMinimapLayout;
+  FActiveMemo.ResetScrollWidth;
 end;
 
 procedure TMainForm.StatusSplitPanelMouseMove(Sender: TObject;
@@ -5388,6 +5414,7 @@ procedure TMainForm.UpdatePreprocMemos(const DontUpdateRelatedVisibilty, Include
       finally
         FPreprocessorOutputMemo.ReadOnly := True;
       end;
+      ResetMemoHorizontalScroll(FPreprocessorOutputMemo);
       RemoveMemoBadLinesFromNavigation(FPreprocessorOutputMemo);
       FPreprocessorOutputMemo.Used := True;
     end else begin
@@ -6152,6 +6179,7 @@ begin
       FSynchingZoom := False;
     end;
     UpdateMinimapReservationsAndLayout;
+    FActiveMemo.ResetScrollWidth;
   end;
 end;
 

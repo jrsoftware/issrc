@@ -113,6 +113,7 @@ type
     function GetComplexCommand(const ShortCut: TShortCut): TIDEScintComplexCommand;
     function GetComplexCommandShortCut(const Command: TIDEScintComplexCommand): TShortCut;
     function GetRectExtendShiftState: TShiftState;
+    procedure ResetScrollWidth;
     procedure UpdateIndicators(const Ranges: TScintRangeList;
       const IndicatorNumber: TIDEScintIndicatorNumber);
     procedure UpdateWidthsAndSizes(const IconMarkersWidth,
@@ -193,7 +194,7 @@ type
 implementation
 
 uses
-  SysUtils, SHA256, ScintInt.InnoSetup;
+  SysUtils, Math, SHA256, ScintInt.InnoSetup;
 
 { TIDEScintEditBase }
 
@@ -386,6 +387,74 @@ begin
   Result := [ssShift, ssAlt];
   if FKeyMappingType = kmtVSCode then
     Include(Result, ssCtrl);
+end;
+
+procedure TIDEScintEdit.ResetScrollWidth;
+{ Scintilla never adjusts the scroll width to be narrower, so call this procedure
+  to reset the scroll width to the width of the widest line in view, for example
+  after loading a new file into an existing editor. Keeps XOffset, except if all
+  lines fit both vertically and horizontally, and the caret, which can be in
+  virtual space, fits too. }
+
+  function GetXInLine(const Pos: Integer): Integer;
+  begin
+    Result := GetPointFromPosition(Pos).X -
+      GetPointFromPosition(GetPositionFromLine(GetLineFromPosition(Pos))).X;
+  end;
+
+  function GetVirtualSpaceWidth: Integer;
+  begin
+    { Scintilla gives virtual space the style of the last character of the line.
+      StyleNeeded isn't called first: it can unfold lines, and an outdated style
+      changes the width only slightly. }
+    const StylePos = Max(GetLineEndPosition(CaretLine)-1, GetPositionFromLine(CaretLine));
+    Result := CaretVirtualSpace * GetTextWidth(GetStyleAtPosition(StylePos), ' ');
+  end;
+
+  function GetTextAreaWidth: Integer;
+  begin
+    Result := ClientWidth - LeftBlankMarginWidth - RightBlankMarginWidth;
+    for var Margin := 0 to MarginCount-1 do
+      Dec(Result, MarginWidth[Margin]);
+  end;
+
+begin
+  var NewScrollWidth := 1; { Scintilla ignores 0 }
+
+  if not WordWrap then begin
+
+    var ViewHeight := ClientHeight;
+
+    { Include the height of the horizontal scrollbar, so that the scrollbar
+      hides if all lines fit without it }
+    if GetWindowLong(Handle, GWL_STYLE) and WS_HSCROLL <> 0 then
+      Inc(ViewHeight, GetSystemMetrics(SM_CYHSCROLL));
+
+    const DisplayLineCount = GetVisibleLineFromDocLine(Lines.Count);
+    const FullLinesInView = ViewHeight div LineHeight;
+    const AllLinesFitVertically = DisplayLineCount <= FullLinesInView;
+
+    { At the end of the script, Scintilla scrolls up to fill the view when the
+      scrollbar hides, so lines above the top line should count as in view too }
+    const FirstDisplayLine = Min(TopLine, Max(DisplayLineCount - FullLinesInView, 0));
+    { Include a partly shown bottom line, like Scintilla's scroll width tracking,
+      see EditView::PaintText in EditView.cxx }
+    const LastDisplayLine = Min(FirstDisplayLine + (ViewHeight-1) div LineHeight, DisplayLineCount-1);
+    for var DisplayLine := FirstDisplayLine to LastDisplayLine do begin
+      const Line = GetDocLineFromVisibleLine(DisplayLine);
+      NewScrollWidth := Max(NewScrollWidth, GetXInLine(GetLineEndPosition(Line)));
+    end;
+
+    if XOffset <> 0 then begin
+      const CaretX = GetXInLine(CaretPosition) + GetVirtualSpaceWidth;
+      if AllLinesFitVertically and (Max(NewScrollWidth, CaretX) < GetTextAreaWidth) then
+        XOffset := 0
+      else
+        NewScrollWidth := Max(NewScrollWidth, XOffset + GetTextAreaWidth);
+    end;
+  end;
+
+  ScrollWidth := NewScrollWidth;
 end;
 
 procedure TIDEScintEdit.SetKeyMappingType(
