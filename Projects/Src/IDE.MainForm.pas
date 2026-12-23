@@ -707,6 +707,7 @@ type
     procedure UpdateMinimapLayout;
     procedure UpdateMinimapReservation(const AMemo: TIDEScintEdit);
     procedure UpdateMinimapReservationsAndLayout;
+    procedure UpdateMinimapShadow;
     procedure UpdateModifiedStatusPanel;
     procedure UpdateOccurrenceIndicators(const AMemo: TIDEScintEdit);
     procedure UpdateOutputTabSetListsItemHeightAndDebugTimeWidth;
@@ -2043,8 +2044,10 @@ procedure TMainForm.ResetMemoHorizontalScroll(const AMemo: TIDEScintEdit; const 
 begin
   if not IsReload then
     AMemo.XOffset := 0; { Lets ResetScrollWidth shrink to the new text }
-  if AMemo = FActiveMemo then { MemosTabSetClick handles the other memos }
+  if AMemo = FActiveMemo then begin { MemosTabSetClick handles the other memos }
     AMemo.ResetScrollWidth;
+    UpdateMinimapShadow;
+  end;
 end;
 
 procedure TMainForm.NewMainFile(const IsReload: Boolean);
@@ -3969,8 +3972,19 @@ begin
       FMinimap.SetBounds(FActiveMemo.Left + FActiveMemo.ClientWidth -
         GetVScrollWidthIfHidden(FActiveMemo) - MinimapWidth, FActiveMemo.Top,
           MinimapWidth, FActiveMemo.ClientHeight);
-    FMinimap.ShowShadow := not FOptions.MinimapShowOnLeft and not FOptions.WordWrap;
+    UpdateMinimapShadow;
     FMinimap.SyncScrollPosition;
+  end;
+end;
+
+procedure TMainForm.UpdateMinimapShadow;
+begin
+  if (FMinimap <> nil) and FMinimap.Visible then begin
+    { Like VS Code, only show the shadow while the memo can scroll further right,
+      see render in its minimap.ts }
+    FMinimap.ShowShadow := not FOptions.MinimapShowOnLeft and not FOptions.WordWrap and
+      FActiveMemo.IsHorizontalScrollBarShown and
+      (FActiveMemo.XOffset + FActiveMemo.GetTextAreaWidth < FActiveMemo.ScrollWidth);
   end;
 end;
 
@@ -4860,6 +4874,7 @@ begin
 
   UpdateMinimapLayout;
   FActiveMemo.ResetScrollWidth;
+  UpdateMinimapShadow;
 end;
 
 procedure TMainForm.StatusSplitPanelMouseMove(Sender: TObject;
@@ -5691,8 +5706,10 @@ begin
       catches the rest. }
     if suFolding in Updated then
       FMinimap.SyncFolding;
-    if Updated * [suContent, suVScroll, suFolding] <> [] then
+    if Updated * [suContent, suVScroll, suHScroll, suFolding] <> [] then begin
       FMinimap.SyncScrollPosition;
+      UpdateMinimapShadow;
+    end;
   end;
 
   if Updated * [suContent, suSelection] = [] then
@@ -5729,12 +5746,18 @@ end;
 
 procedure TMainForm.MemoPainted(Sender: TObject);
 begin
-  { Lazy rewrapping sends no OnUpdateUI unless the top line changes. In
-    Scintilla's Editor.cxx, only ContainerNeedsUpdate makes it send one, and
-    WrapLines calls it only through SetTopLine, when the top line changes.
-    This also runs on every caret blink, so SyncScrollPosition must stay cheap! }
-  if FMinimap.Visible and (Sender = FActiveMemo) then
+  { Lazy rewrapping sends no OnUpdateUI unless the top line changes, so we
+    handle it here. In Scintilla's Editor.cxx, only ContainerNeedsUpdate makes
+    it send one, and WrapLines calls it only through SetTopLine, when the top
+    line changes.
+    The shadow depends on the scroll width, which Scintilla can widen while
+    painting, after it sent OnUpdateUI, so we handle that here too.
+    This also runs on every caret blink, so SyncScrollPosition and
+    UpdateMinimapShadow must stay cheap! }
+  if FMinimap.Visible and (Sender = FActiveMemo) then begin
     FMinimap.SyncScrollPosition;
+    UpdateMinimapShadow;
+  end;
 end;
 
 procedure TMainForm.MemoCallTipArrowClick(Sender: TObject;
@@ -6196,6 +6219,7 @@ begin
     end;
     UpdateMinimapReservationsAndLayout;
     FActiveMemo.ResetScrollWidth;
+    UpdateMinimapShadow;
   end;
 end;
 

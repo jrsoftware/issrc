@@ -119,6 +119,8 @@ type
     function GetComplexCommand(const ShortCut: TShortCut): TIDEScintComplexCommand;
     function GetComplexCommandShortCut(const Command: TIDEScintComplexCommand): TShortCut;
     function GetRectExtendShiftState: TShiftState;
+    function GetTextAreaWidth: Integer;
+    function IsHorizontalScrollBarShown: Boolean;
     procedure ResetScrollWidth(const OnlyIfAllLinesFitVertically: Boolean = False);
     procedure UpdateIndicators(const Ranges: TScintRangeList;
       const IndicatorNumber: TIDEScintIndicatorNumber);
@@ -395,6 +397,18 @@ begin
     Include(Result, ssCtrl);
 end;
 
+function TIDEScintEdit.GetTextAreaWidth: Integer;
+begin
+  Result := ClientWidth - LeftBlankMarginWidth - RightBlankMarginWidth;
+  for var Margin := 0 to MarginCount-1 do
+    Dec(Result, MarginWidth[Margin]);
+end;
+
+function TIDEScintEdit.IsHorizontalScrollBarShown: Boolean;
+begin
+  Result := GetWindowLong(Handle, GWL_STYLE) and WS_HSCROLL <> 0;
+end;
+
 procedure TIDEScintEdit.ResetScrollWidth(const OnlyIfAllLinesFitVertically: Boolean);
 { Scintilla never adjusts the scroll width to be narrower, so call this procedure
   to reset the scroll width to the width of the widest line in view, for example
@@ -419,13 +433,6 @@ procedure TIDEScintEdit.ResetScrollWidth(const OnlyIfAllLinesFitVertically: Bool
     Result := CaretVirtualSpace * GetTextWidth(GetStyleAtPosition(StylePos), ' ');
   end;
 
-  function GetTextAreaWidth: Integer;
-  begin
-    Result := ClientWidth - LeftBlankMarginWidth - RightBlankMarginWidth;
-    for var Margin := 0 to MarginCount-1 do
-      Dec(Result, MarginWidth[Margin]);
-  end;
-
 begin
   var NewScrollWidth := 1; { Scintilla ignores 0 }
 
@@ -436,7 +443,7 @@ begin
 
       { Include the height of the horizontal scrollbar, so that the scrollbar
         hides if all lines fit without it }
-      if GetWindowLong(Handle, GWL_STYLE) and WS_HSCROLL <> 0 then
+      if IsHorizontalScrollBarShown then
         Inc(ViewHeight, GetSystemMetrics(SM_CYHSCROLL));
 
       const DisplayLineCount = GetVisibleLineFromDocLine(Lines.Count);
@@ -502,7 +509,7 @@ begin
     end;
   end;
 
-  const HasHorizontalScrollBar = GetWindowLong(Handle, GWL_STYLE) and WS_HSCROLL <> 0;
+  const HasHorizontalScrollBar = IsHorizontalScrollBarShown;
   if FHadHorizontalScrollBar <> HasHorizontalScrollBar then begin
     FHadHorizontalScrollBar := HasHorizontalScrollBar;
     if Showing and HasHorizontalScrollBar and
