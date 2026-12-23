@@ -131,7 +131,11 @@ begin
     bar appear }
   const ListBox = TListBox.CreateParented(HWND_MESSAGE);
   try
-    ListBox.SetBounds(0, 0, 200, 80);
+    { Sized in items, because the font and the scroll bars scale with the DPI }
+    ListBox.HandleNeeded;
+    const ItemHeight = ListBox.ItemHeight;
+    ListBox.ClientWidth := 10 * ItemHeight;
+    ListBox.ClientHeight := 10 * ItemHeight;
     for var I := 1 to 20 do
       AddLines(ListBox, 'x', nil, False, alpNone, 0);
     AddLines(ListBox, StringOfChar('x', 500), nil, False, alpNone, 0);
