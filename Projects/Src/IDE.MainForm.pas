@@ -5668,6 +5668,13 @@ procedure TMainForm.MemoUpdateUI(Sender: TObject; Updated: TScintEditUpdates);
   end;
 
 begin
+  { Hide the horizontal scrollbar if no line is too wide anymore. Resets only if
+    all lines fit vertically, because otherwise a line out of view can still be
+    too wide. }
+  if (Sender = FActiveMemo) and not FActiveMemo.WordWrap and
+     (Updated * [suContent, suFolding] <> []) then
+    FActiveMemo.ResetScrollWidth(True);
+
   if FMinimap.Visible and (Sender = FActiveMemo) then begin
     { Syncing now keeps the minimap from first painting at its old position,
       except after a scroll or fold alone: Scintilla reports those only when

@@ -113,7 +113,7 @@ type
     function GetComplexCommand(const ShortCut: TShortCut): TIDEScintComplexCommand;
     function GetComplexCommandShortCut(const Command: TIDEScintComplexCommand): TShortCut;
     function GetRectExtendShiftState: TShiftState;
-    procedure ResetScrollWidth;
+    procedure ResetScrollWidth(const OnlyIfAllLinesFitVertically: Boolean = False);
     procedure UpdateIndicators(const Ranges: TScintRangeList;
       const IndicatorNumber: TIDEScintIndicatorNumber);
     procedure UpdateWidthsAndSizes(const IconMarkersWidth,
@@ -389,7 +389,7 @@ begin
     Include(Result, ssCtrl);
 end;
 
-procedure TIDEScintEdit.ResetScrollWidth;
+procedure TIDEScintEdit.ResetScrollWidth(const OnlyIfAllLinesFitVertically: Boolean);
 { Scintilla never adjusts the scroll width to be narrower, so call this procedure
   to reset the scroll width to the width of the widest line in view, for example
   after loading a new file into an existing editor. Keeps XOffset, except if all
@@ -433,6 +433,9 @@ begin
     const DisplayLineCount = GetVisibleLineFromDocLine(Lines.Count);
     const FullLinesInView = ViewHeight div LineHeight;
     const AllLinesFitVertically = DisplayLineCount <= FullLinesInView;
+
+    if OnlyIfAllLinesFitVertically and not AllLinesFitVertically then
+      Exit;
 
     { At the end of the script, Scintilla scrolls up to fill the view when the
       scrollbar hides, so lines above the top line should count as in view too }
