@@ -3926,7 +3926,8 @@ procedure TMainForm.UpdateMinimapReservation(const AMemo: TIDEScintEdit);
 begin
   var Reservation := 0;
   var LeftMargin := 0;
-  if (FMinimap <> nil) and FMinimap.Visible then begin
+  const MinimapVisible = (FMinimap <> nil) and FMinimap.Visible;
+  if MinimapVisible then begin
     const MinimapWidths = GetMinimapWidths(AMemo);
     Reservation := GetMinimapReservation(MinimapWidths);
     if FOptions.MinimapShowOnLeft then
@@ -3938,6 +3939,7 @@ begin
     layout, and with word wrap on that rewraps all text }
   if AMemo.RightBlankMarginWidth <> Reservation then
     AMemo.RightBlankMarginWidth := Reservation; { Scintilla margin }
+  AMemo.VerticalScrollBarWidthReserved := MinimapVisible; { See GetMinimapReservation }
 
   AMemo.Margins.Left := TMarginSize(LeftMargin);
 end;

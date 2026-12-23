@@ -94,6 +94,7 @@ type
       FUseFolding: Boolean;
       FOpeningFile: Boolean;
       FUsed: Boolean; { The IDE only shows 1 memo at a time so can't use .Visible to check if a memo is used }
+      FVerticalScrollBarWidthReserved: Boolean;
       FIndicatorCount: array[TIDEScintIndicatorNumber] of Integer;
       FIndicatorHash: array[TIDEScintIndicatorNumber] of String;
       procedure AddComplexCommand(const ShortCut: TShortCut;
@@ -110,6 +111,8 @@ type
     destructor Destroy; override;
     property OpeningFile: Boolean read FOpeningFile write FOpeningFile;
     property Used: Boolean read FUsed write FUsed;
+    { Set if RightBlankMarginWidth includes the width of the vertical scrollbar while it's hidden }
+    property VerticalScrollBarWidthReserved: Boolean read FVerticalScrollBarWidthReserved write FVerticalScrollBarWidthReserved;
     function GetComplexCommand(const ShortCut: TShortCut): TIDEScintComplexCommand;
     function GetComplexCommandShortCut(const Command: TIDEScintComplexCommand): TShortCut;
     function GetRectExtendShiftState: TShiftState;
@@ -394,7 +397,9 @@ procedure TIDEScintEdit.ResetScrollWidth(const OnlyIfAllLinesFitVertically: Bool
   to reset the scroll width to the width of the widest line in view, for example
   after loading a new file into an existing editor. Keeps XOffset, except if all
   lines fit both vertically and horizontally, and the caret, which can be in
-  virtual space, fits too. }
+  virtual space, fits too or is on a line hidden by folding. With word wrap on,
+  just sets the scroll width to 1. The editor must be visible and its margins up
+  to date. }
 
   function GetXInLine(const Pos: Integer): Integer;
   begin
@@ -421,43 +426,60 @@ procedure TIDEScintEdit.ResetScrollWidth(const OnlyIfAllLinesFitVertically: Bool
 begin
   var NewScrollWidth := 1; { Scintilla ignores 0 }
 
-  if not WordWrap then begin
+  try
+    if not WordWrap then begin
 
-    var ViewHeight := ClientHeight;
+      var ViewHeight := ClientHeight;
 
-    { Include the height of the horizontal scrollbar, so that the scrollbar
-      hides if all lines fit without it }
-    if GetWindowLong(Handle, GWL_STYLE) and WS_HSCROLL <> 0 then
-      Inc(ViewHeight, GetSystemMetrics(SM_CYHSCROLL));
+      { Include the height of the horizontal scrollbar, so that the scrollbar
+        hides if all lines fit without it }
+      if GetWindowLong(Handle, GWL_STYLE) and WS_HSCROLL <> 0 then
+        Inc(ViewHeight, GetSystemMetrics(SM_CYHSCROLL));
 
-    const DisplayLineCount = GetVisibleLineFromDocLine(Lines.Count);
-    const FullLinesInView = ViewHeight div LineHeight;
-    const AllLinesFitVertically = DisplayLineCount <= FullLinesInView;
+      const DisplayLineCount = GetVisibleLineFromDocLine(Lines.Count);
+      const FullLinesInView = ViewHeight div LineHeight;
+      const AllLinesFitVertically = DisplayLineCount <= FullLinesInView;
 
-    if OnlyIfAllLinesFitVertically and not AllLinesFitVertically then
-      Exit;
+      if OnlyIfAllLinesFitVertically and not AllLinesFitVertically then
+        Exit;
 
-    { At the end of the script, Scintilla scrolls up to fill the view when the
-      scrollbar hides, so lines above the top line should count as in view too }
-    const FirstDisplayLine = Min(TopLine, Max(DisplayLineCount - FullLinesInView, 0));
-    { Include a partly shown bottom line, like Scintilla's scroll width tracking,
-      see EditView::PaintText in EditView.cxx }
-    const LastDisplayLine = Min(FirstDisplayLine + (ViewHeight-1) div LineHeight, DisplayLineCount-1);
-    for var DisplayLine := FirstDisplayLine to LastDisplayLine do begin
-      const Line = GetDocLineFromVisibleLine(DisplayLine);
-      NewScrollWidth := Max(NewScrollWidth, GetXInLine(GetLineEndPosition(Line)));
+      { At the end of the script, Scintilla scrolls up to fill the view when the
+        scrollbar hides, so lines above the top line should count as in view too }
+      const FirstDisplayLine = Min(TopLine, Max(DisplayLineCount - FullLinesInView, 0));
+      { Include a partly shown bottom line, like Scintilla's scroll width tracking,
+        see EditView::PaintText in EditView.cxx }
+      const LastDisplayLine = Min(FirstDisplayLine + (ViewHeight-1) div LineHeight, DisplayLineCount-1);
+      for var DisplayLine := FirstDisplayLine to LastDisplayLine do begin
+        const Line = GetDocLineFromVisibleLine(DisplayLine);
+        NewScrollWidth := Max(NewScrollWidth, GetXInLine(GetLineEndPosition(Line)));
+      end;
+
+      var WidthToFit := NewScrollWidth;
+      if (XOffset <> 0) and (Call(SCI_GETLINEVISIBLE, CaretLine, 0) <> 0) then
+        WidthToFit := Max(WidthToFit, GetXInLine(CaretPosition) + GetVirtualSpaceWidth);
+
+      { If all lines fit vertically, the vertical scrollbar only shows because the
+        horizontal one does. Hide it if all lines then fit horizontally too. }
+      if AllLinesFitVertically and (GetWindowLong(Handle, GWL_STYLE) and WS_VSCROLL <> 0) then begin
+        var NewTextAreaWidth := GetTextAreaWidth;
+        if not VerticalScrollBarWidthReserved then
+          Inc(NewTextAreaWidth, GetSystemMetrics(SM_CXVSCROLL));
+        if WidthToFit < NewTextAreaWidth then
+          VerticalScrollBar := False;
+      end;
+
+      if XOffset <> 0 then begin
+        if AllLinesFitVertically and (WidthToFit < GetTextAreaWidth) then
+          XOffset := 0
+        else
+          NewScrollWidth := Max(NewScrollWidth, XOffset + GetTextAreaWidth);
+      end;
     end;
 
-    if XOffset <> 0 then begin
-      const CaretX = GetXInLine(CaretPosition) + GetVirtualSpaceWidth;
-      if AllLinesFitVertically and (Max(NewScrollWidth, CaretX) < GetTextAreaWidth) then
-        XOffset := 0
-      else
-        NewScrollWidth := Max(NewScrollWidth, XOffset + GetTextAreaWidth);
-    end;
+    ScrollWidth := NewScrollWidth;
+  finally
+    VerticalScrollBar := True; { Shows it only if it's still needed }
   end;
-
-  ScrollWidth := NewScrollWidth;
 end;
 
 procedure TIDEScintEdit.SetKeyMappingType(
