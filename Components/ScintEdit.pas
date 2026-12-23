@@ -1912,6 +1912,10 @@ function TScintEdit.IsPositionInViewVertically(const Pos: Integer): Boolean;
 var
   P: TPoint;
 begin
+  { Pos can be on a hidden line, like the caret's position after a fold }
+  if Call(SCI_GETLINEVISIBLE, GetLineFromPosition(Pos), 0) = 0 then
+    Exit(False);
+
   P := GetPointFromPosition(Pos);
   Result := (P.Y >= 0) and (P.Y + GetLineHeight <= ClientHeight);
 end;
