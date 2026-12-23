@@ -5630,16 +5630,17 @@ procedure TMainForm.MemoUpdateUI(Sender: TObject; Updated: TScintEditUpdates);
       if not Value and (Pos > 0) then
         Value := AMemo.GetIndicatorAtPosition(minPendingSquiggly, Pos-1);
     end;
+    if not Value then begin
+      { Stop reporting the caret position to the styler (until the next
+        Change event) so a token doesn't enter pending-squiggly state if the
+        caret comes to it and something styles the line }
+      AMemo.ReportCaretPositionToStyler := False;
+    end;
     if FOnPendingSquiggly <> Value then begin
       FOnPendingSquiggly := Value;
       { If caret has left a pending squiggly, force restyle of the line }
-      if not Value then begin
-        { Stop reporting the caret position to the styler (until the next
-          Change event) so the token doesn't re-enter pending-squiggly state
-          if the caret comes back and something restyles the line }
-        AMemo.ReportCaretPositionToStyler := False;
+      if not Value then
         AMemo.RestyleLine(AMemo.GetLineFromPosition(FPendingSquigglyCaretPos));
-      end;
     end;
     FPendingSquigglyCaretPos := Pos;
   end;
