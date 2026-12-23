@@ -37,8 +37,11 @@ type
     class function _InitiateAutoCompleteOrCallTipAllowedAtPos(const AMemo: TScintEdit;
       const WordStartLinePos, PositionBeforeWordStartPos: Integer;
       const ISPPExpressionContext: Boolean): Boolean; static;
+    function _GetCaretLineWithCharsBlankedInCommentsAndStrings(const AMemo: TScintEdit;
+      const Chars: TScintRawCharSet): TScintRawString;
     procedure _UpdateCallTipFunctionDefinition(const AMemo: TScintEdit; const Pos: Integer = -1);
-    procedure _InitiateCallTip(const AMemo: TScintEdit; const Key: AnsiChar);
+    procedure _InitiateCallTip(const AMemo: TScintEdit; const Key: AnsiChar;
+      const CallInCommentOrString: Boolean = False);
     procedure _CountCallTipBracesAndCommas(const AMemo: TScintEdit; out Braces, Commas: Integer);
     procedure _ContinueCallTip(const AMemo: TScintEdit);
   end;
@@ -843,6 +846,29 @@ begin
   end;
 end;
 
+function TMainFormAutoCompleteAndCallTipsHelper._GetCaretLineWithCharsBlankedInCommentsAndStrings(
+  const AMemo: TScintEdit; const Chars: TScintRawCharSet): TScintRawString;
+begin
+  { Not in SciTE 5.50: its call tip loops also count brackets and commas inside
+    comments and strings, so the ')' in "MsgBox('a) b', " ends the call, which is
+    wrong. We blank those now, which allows us to use the same loops, without
+    triggering the issue. }
+
+  Result := AMemo.RawCaretLineText;
+  if FCallTipState.CallInCommentOrString then
+    Exit; { A call which is itself inside a comment or string needs the unblanked line }
+
+  AMemo.StyleNeeded(AMemo.CaretPosition); { Make sure the typed character has been styled }
+  const LinePos = AMemo.GetPositionFromLine(AMemo.CaretLine);
+  for var I := 1 to Length(Result) do begin
+    { Any string because a Pascal string can contain an inline ISPP directive
+      which has strings of its own }
+    if (Result[I] in Chars) and
+       TInnoSetupStyler.IsCommentOrAnyStringStyle(AMemo.GetStyleAtPosition(LinePos + I - 1)) then
+      Result[I] := ' ';
+  end;
+end;
+
 procedure TMainFormAutoCompleteAndCallTipsHelper._UpdateCallTipFunctionDefinition(const AMemo: TScintEdit;
   const Pos: Integer { = -1 });
 begin
@@ -873,7 +899,8 @@ begin
   end;
 end;
 
-procedure TMainFormAutoCompleteAndCallTipsHelper._InitiateCallTip(const AMemo: TScintEdit; const Key: AnsiChar);
+procedure TMainFormAutoCompleteAndCallTipsHelper._InitiateCallTip(const AMemo: TScintEdit; const Key: AnsiChar;
+  const CallInCommentOrString: Boolean);
 begin
   var Pos := AMemo.CaretPosition;
 
@@ -892,7 +919,11 @@ begin
 
   FCallTipState.CurrentCallTip := 0;
   FCallTipState.CurrentCallTipWord := '';
-  var LineText := AMemo.RawCaretLineText;
+  FCallTipState.CallInCommentOrString := CallInCommentOrString;
+  const ParametersStart: AnsiChar = '(';
+  const ParametersEnd: AnsiChar = ')';
+  var LineText := _GetCaretLineWithCharsBlankedInCommentsAndStrings(AMemo,
+    [ParametersStart, ParametersEnd]);
   var Current := AMemo.CaretColumn;
   var CallTipWordCharacters: TSysCharSet;
   if ISPPExpressionContext then
@@ -903,10 +934,10 @@ begin
   {$ZEROBASEDSTRINGS ON}
   repeat
     var Braces := 0;
-    while ((Current > 0) and ((Braces <> 0) or not (LineText[Current-1] = '('))) do begin
-      if LineText[Current-1] = '(' then
+    while ((Current > 0) and ((Braces <> 0) or not (LineText[Current-1] = ParametersStart))) do begin
+      if LineText[Current-1] = ParametersStart then
         Dec(Braces)
-      else if LineText[Current-1] = ')' then
+      else if LineText[Current-1] = ParametersEnd then
         Inc(Braces);
       Dec(Current);
       Dec(Pos);
@@ -948,18 +979,22 @@ procedure TMainFormAutoCompleteAndCallTipsHelper._CountCallTipBracesAndCommas(
 begin
   { Based on SciTE 5.50's SciTEBase::ContinueCallTip }
 
-  const Line = AMemo.RawCaretLineText;
+  const ParametersStart: TScintRawCharSet = ['(', '['];
+  const ParametersEnd: TScintRawCharSet = [')', ']'];
+  const ParametersSeparators: TScintRawCharSet = [','];
+  const Line = _GetCaretLineWithCharsBlankedInCommentsAndStrings(AMemo,
+    ParametersStart + ParametersEnd + ParametersSeparators);
   const Current = AMemo.CaretColumn;
 
   Braces := 0;
   Commas := 0;
   for var I := FCallTipState.StartCallTipWord to Current-1 do begin
     {$ZEROBASEDSTRINGS ON}
-    if CharInSet(Line[I], ['(', '[']) then
+    if CharInSet(Line[I], ParametersStart) then
       Inc(Braces)
-    else if CharInSet(Line[I], [')', ']']) and (Braces > 0) then
+    else if CharInSet(Line[I], ParametersEnd) and (Braces > 0) then
       Dec(Braces)
-    else if (Braces = 1) and (Line[I] = ',') then
+    else if (Braces = 1) and CharInSet(Line[I], ParametersSeparators) then
       Inc(Commas);
     {$ZEROBASEDSTRINGS OFF}
   end;
@@ -1042,7 +1077,9 @@ begin
 
   if AMemo.CallTipActive then begin
     if Ch = ')' then begin
-      Dec(FCallTipState.BraceCount);
+      const LineText = _GetCaretLineWithCharsBlankedInCommentsAndStrings(AMemo, [Ch]);
+      if LineText[AMemo.CaretColumn] = Ch then
+        Dec(FCallTipState.BraceCount);
       if FCallTipState.BraceCount < 1 then
         AMemo.CancelCallTip
       else if FOptions.AutoCallTips then
@@ -1116,6 +1153,8 @@ begin
   end else begin
     FCallTipState.BraceCount := 1; { Missing in SciTE, see https://sourceforge.net/p/scintilla/bugs/2446/ }
     _InitiateCallTip(AMemo, #0);
+    if not AMemo.CallTipActive then
+      _InitiateCallTip(AMemo, #0, True); { For a call which is itself inside a comment or string, such as "// MsgBox(a, " }
   end;
 end;
 

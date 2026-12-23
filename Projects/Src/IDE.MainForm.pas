@@ -100,6 +100,7 @@ type
     CurrentCallTip: Integer;
     MaxCallTips: Integer;
     ISPPExpressionContext: Boolean;
+    CallInCommentOrString: Boolean;
   end;
 
   TUpdatePanelMessage = class
