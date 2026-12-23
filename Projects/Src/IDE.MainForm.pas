@@ -744,6 +744,7 @@ type
     procedure WMNCActivate(var Message: TMessage); message WM_NCACTIVATE;
     procedure WMNCPaint(var Message: TMessage); message WM_NCPAINT;
     procedure WMWindowPosChanged(var Message: TWMWindowPosChanged); message WM_WINDOWPOSCHANGED;
+    procedure WMMove(var Message: TWMMove); message WM_MOVE;
   protected
     { Main objects }
     FMemos: TList<TIDEScintEdit>;             { FMemos[0] is the main memo and FMemos[1] the preprocessor output memo - also see MemosTabSet comment above
@@ -6852,6 +6853,14 @@ begin
   TIDEForm.HandleWMWindowPosChanged(Self, Message, FStartupClientAreaFilled,
     FStartupCloakingUsed, (FTheme <> nil) and FTheme.Dark);
   inherited;
+end;
+
+procedure TMainForm.WMMove(var Message: TWMMove);
+begin
+  { Based on SciTE 5.50's SciTEWin::WndProc WM_MOVE }
+  inherited;
+  if FActiveMemo <> nil then
+    FActiveMemo.CancelAutoCompleteAndCallTip;
 end;
 
 procedure TMainForm.Uncloak;
