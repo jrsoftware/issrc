@@ -34,8 +34,7 @@ type
     { Private }
     function _TryAcquireAndHoldCodeSectionAtLine(const AMemo: TScintEdit;
       const ALine: Integer): Boolean;
-    class function _InitiateAutoCompleteOrCallTipAllowedAtPos(const AMemo: TScintEdit;
-      const WordStartLinePos, PositionBeforeWordStartPos: Integer;
+    class function _InitiateAutoCompleteOrCallTipAllowedAtTypedChar(const AMemo: TScintEdit;
       const ISPPExpressionContext: Boolean): Boolean; static;
     function _GetCaretLineWithCharsBlankedInCommentsAndStrings(const AMemo: TScintEdit;
       const Chars: TScintRawCharSet): TScintRawString;
@@ -89,14 +88,15 @@ begin
   Result := True;
 end;
 
-class function TMainFormAutoCompleteAndCallTipsHelper._InitiateAutoCompleteOrCallTipAllowedAtPos(const AMemo: TScintEdit;
-  const WordStartLinePos, PositionBeforeWordStartPos: Integer;
-  const ISPPExpressionContext: Boolean): Boolean;
+class function TMainFormAutoCompleteAndCallTipsHelper._InitiateAutoCompleteOrCallTipAllowedAtTypedChar(
+  const AMemo: TScintEdit; const ISPPExpressionContext: Boolean): Boolean;
 begin
-  if PositionBeforeWordStartPos < WordStartLinePos then
-    Exit(True);
-  AMemo.StyleNeeded(PositionBeforeWordStartPos + 1); { Make sure the typed character has been styled }
-  const Style = AMemo.GetStyleAtPosition(PositionBeforeWordStartPos);
+  { Uses the typed character: it has the style of the comment or string it is in.
+    The character before it can have another style, such as the indentation of a
+    line inside a multi-line comment. }
+  const CaretPos = AMemo.CaretPosition;
+  AMemo.StyleNeeded(CaretPos); { Make sure the typed character has been styled }
+  const Style = AMemo.GetStyleAtPosition(AMemo.GetPositionBefore(CaretPos));
   if ISPPExpressionContext then
     Result := not TInnoSetupStyler.IsCommentOrISPPStringStyle(Style)
   else
@@ -550,8 +550,7 @@ procedure TMainFormAutoCompleteAndCallTipsHelper.InitiateAutoComplete(const AMem
 
     const PositionBeforeWordStartPos = AMemo.GetPositionBefore(WordStartPos);
 
-    if (Key <> #0) and not _InitiateAutoCompleteOrCallTipAllowedAtPos(AMemo, LinePos,
-         PositionBeforeWordStartPos, False) then
+    if (Key <> #0) and not _InitiateAutoCompleteOrCallTipAllowedAtTypedChar(AMemo, False) then
       Exit;
 
     { Autocomplete event functions if the current word on the line has
@@ -717,7 +716,7 @@ begin
       inside the identifier }
     if (Key <> #0) and
        (not CanAutoStartAtWord(CharsBefore, AMemo.GetByteAtPosition(CaretPos) in ISPPIdentChars) or
-        not _InitiateAutoCompleteOrCallTipAllowedAtPos(AMemo, LinePos, AMemo.GetPositionBefore(WordStartPos), True)) then
+        not _InitiateAutoCompleteOrCallTipAllowedAtTypedChar(AMemo, True)) then
       Exit;
     WordList := ISPPExpressionAutoCompleteWordList;
   end else if FMemosStyler.ISPPInstalled and IsPragmaContext then begin
@@ -727,7 +726,7 @@ begin
     CharsBefore := CaretPos - WordStartPos;
     if (Key <> #0) and
        (not CanAutoStartAtWord(CharsBefore, WordEndPos > CaretPos) or
-        not _InitiateAutoCompleteOrCallTipAllowedAtPos(AMemo, LinePos, AMemo.GetPositionBefore(WordStartPos), True)) then
+        not _InitiateAutoCompleteOrCallTipAllowedAtTypedChar(AMemo, True)) then
       Exit;
     WordList := ISPPPragmaAutoCompleteWordList;
     FillupChars := ' ';
@@ -911,8 +910,7 @@ begin
     IsInISPPLineContext(AMemo, LinePos, AMemo.GetPositionBefore(Pos), IsPragmaContext) and not IsPragmaContext;
 
   if (not ISPPExpressionContext and (TInnoSetupStyler.GetSectionFromLineState(AMemo.Lines.State[Line]) <> scCode)) or
-     ((Key <> #0) and not _InitiateAutoCompleteOrCallTipAllowedAtPos(AMemo,
-       LinePos, AMemo.GetPositionBefore(Pos), ISPPExpressionContext)) then
+     ((Key <> #0) and not _InitiateAutoCompleteOrCallTipAllowedAtTypedChar(AMemo, ISPPExpressionContext)) then
     Exit;
 
   { Based on SciTE 5.50's SciTEBase::StartCallTip }
