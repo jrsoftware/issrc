@@ -99,6 +99,8 @@ type
       FHadHorizontalScrollBar: Boolean; { See Resize }
       FIndicatorCount: array[TIDEScintIndicatorNumber] of Integer;
       FIndicatorHash: array[TIDEScintIndicatorNumber] of String;
+      FCaretOnPendingSquiggly: Boolean;
+      FPendingSquigglyCaretPos: Integer;
       procedure AddComplexCommand(const ShortCut: TShortCut;
         Command: TIDEScintComplexCommand; const AlternativeShortCut: Boolean = False);
       procedure SetUseFolding(const Value: Boolean);
@@ -112,6 +114,9 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    { For TMainForm.MemoUpdateUI's UpdatePendingSquiggly }
+    property CaretOnPendingSquiggly: Boolean read FCaretOnPendingSquiggly write FCaretOnPendingSquiggly;
+    property PendingSquigglyCaretPos: Integer read FPendingSquigglyCaretPos write FPendingSquigglyCaretPos;
     property OpeningFile: Boolean read FOpeningFile write FOpeningFile;
     property Used: Boolean read FUsed write FUsed;
     { Set if RightBlankMarginWidth includes the width of the vertical scrollbar while it's hidden }

@@ -580,8 +580,6 @@ type
     FStartupCloakingUsed, FStartupCloakingFinished: Boolean;
     FStartupClientAreaFilled: Boolean;
     FDebugLogListTimestampsWidth: Integer;
-    FOnPendingSquiggly: Boolean;
-    FPendingSquigglyCaretPos: Integer;
     FCallStackCount: Cardinal;
     FDevMode, FDevNames: HGLOBAL;
     FSynchingZoom: Boolean;
@@ -5636,13 +5634,13 @@ procedure TMainForm.MemoUpdateUI(Sender: TObject; Updated: TScintEditUpdates);
         caret comes to it and something styles the line }
       AMemo.ReportCaretPositionToStyler := False;
     end;
-    if FOnPendingSquiggly <> Value then begin
-      FOnPendingSquiggly := Value;
+    if AMemo.CaretOnPendingSquiggly <> Value then begin
+      AMemo.CaretOnPendingSquiggly := Value;
       { If caret has left a pending squiggly, force restyle of the line }
       if not Value then
-        AMemo.RestyleLine(AMemo.GetLineFromPosition(FPendingSquigglyCaretPos));
+        AMemo.RestyleLine(AMemo.GetLineFromPosition(AMemo.PendingSquigglyCaretPos));
     end;
-    FPendingSquigglyCaretPos := Pos;
+    AMemo.PendingSquigglyCaretPos := Pos;
   end;
 
   procedure UpdateBraceHighlighting(const AMemo: TIDEScintEdit);
