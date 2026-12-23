@@ -99,8 +99,12 @@ begin
   const Style = AMemo.GetStyleAtPosition(AMemo.GetPositionBefore(CaretPos));
   if ISPPExpressionContext then
     Result := not TInnoSetupStyler.IsCommentOrISPPStringStyle(Style)
-  else
-    Result := not TInnoSetupStyler.IsCommentOrPascalStringStyle(Style);
+  else begin
+    { Checks for any string because of inline ISPP directives, and for a number
+      because of hex digits, such as the F in $F }
+    Result := not (TInnoSetupStyler.IsCommentOrAnyStringStyle(Style) or
+      TInnoSetupStyler.IsPascalNumberStyle(Style));
+  end;
 end;
 
 class function TMainFormAutoCompleteAndCallTipsHelper.IsInISPPLineContext(
