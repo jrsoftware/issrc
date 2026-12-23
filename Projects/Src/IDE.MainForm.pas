@@ -6857,7 +6857,7 @@ end;
 
 procedure TMainForm.WMMove(var Message: TWMMove);
 begin
-  { Based on SciTE 5.50's SciTEWin::WndProc WM_MOVE }
+  { Based on SciTE 5.50's SciTEWin::WndProc WM_MOVE but also cancels autocomplete }
   inherited;
   if FActiveMemo <> nil then
     FActiveMemo.CancelAutoCompleteAndCallTip;
