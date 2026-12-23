@@ -1060,7 +1060,6 @@ constructor TMainForm.Create(AOwner: TComponent);
     FMinimap.Visible := False;
     FMinimap.Parent := MemoPanel;
     FMinimap.UpdateFont(FMainMemo.Font);
-    { ^ After setting Parent, whose rescaling of the font can round its size }
     FMinimap.SetMemo(FActiveMemo);
   end;
 
@@ -1645,7 +1644,6 @@ procedure TMainForm.FormAfterMonitorDpiChanged(Sender: TObject; OldDPI,
 begin
   UpdateImages;
   UpdateMarginsAndAutoCompleteIcons;
-  FMinimap.UpdateFont(FMainMemo.Font); { VCL rescaled the font for the new DPI, which can round its size, so reapply }
   UpdateMarginsAndSquigglyAndCaretWidths;
   UpdateOutputTabSetListsItemHeightAndDebugTimeWidth;
   UpdateAddedLinesScrollWidth(CompilerOutputList, alpNone, 0);

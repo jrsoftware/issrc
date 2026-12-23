@@ -292,6 +292,7 @@ type
   protected
     procedure Change(const AInserting: Boolean; const AStartPos, ALength,
       ALinesDelta: Integer); virtual;
+    procedure ChangeScale(M, D: Integer; isDpiChange: Boolean); override;
     procedure CheckPosRange(const StartPos, EndPos: Integer);
     procedure CreateParams(var Params: TCreateParams); override;
     procedure CreateWnd; override;
@@ -925,6 +926,16 @@ begin
     Info.LinesDelta := ALinesDelta;
     FOnChange(Self, Info);
   end;
+end;
+
+procedure TScintEdit.ChangeScale(M, D: Integer; isDpiChange: Boolean);
+begin
+  const FontSize = Font.Size;
+  inherited;
+  { The VCL scales the font's height, which can round its size, for example from
+    10 to 11. Scintilla uses the size and scales it itself, so keep the size. }
+  if isDpiChange and not ParentFont then
+    Font.Size := FontSize;
 end;
 
 procedure TScintEdit.CheckPosRange(const StartPos, EndPos: Integer);
