@@ -161,6 +161,13 @@ type
     NavigatorSortRoutines: Boolean;
   end;
 
+  { Interposer class for AutoSize panels, like ToolBarPanel: must be named as in
+    the .dfm and be declared before TMainForm }
+  TPanel = class(ExtCtrls.TPanel)
+  private
+    procedure WMSize(var Message: TWMSize); message WM_SIZE;
+  end;
+
   TMainForm = class(TUIStateForm)
     MainMenu1: TMainMenu;
     FMenu: TMenuItem;
@@ -915,6 +922,20 @@ begin
   finally
     FParentMenuItem.Visible := OldVisible;
   end;
+end;
+
+{ TPanel }
+
+procedure TPanel.WMSize(var Message: TWMSize);
+begin
+  inherited;
+  { VCL's WMSize normally calls Realign, but delays it while the form is
+    aligning its controls, to prevent a stack overflow with deeply nested
+    controls. An AutoSize panel needs it now, because the form uses the panel's
+    height to place the controls below it. This is safe: VCL still delays it
+    for the controls inside the panel, so only one level of nesting is added. }
+  if AutoSize then
+    Realign;
 end;
 
 { TMainForm }

@@ -18,6 +18,12 @@ uses
   IDE.IDEForm;
 
 type
+  { Interposer class for ToolBarPanel, just like MainForm }
+  TPanel = class(ExtCtrls.TPanel)
+  private
+    procedure WMSize(var Message: TWMSize); message WM_SIZE;
+  end;
+
   TRichEditForm = class(TIDEForm)
     ToolBarPanel: TPanel;
     ToolBar: TToolBar;
@@ -182,6 +188,16 @@ begin
   Move(pbBuff^, Data.Buffer[OldLength + 1], cb);
   pcb := cb;
   Result := 0;
+end;
+
+{ TPanel }
+
+procedure TPanel.WMSize(var Message: TWMSize);
+begin
+  inherited;
+  { See MainForm }
+  if AutoSize then
+    Realign;
 end;
 
 { TRichEditForm }
