@@ -73,11 +73,28 @@ procedure TToolBarAccessibility.WindowProc(var Message: TMessage);
   begin
     const Handle = FToolBar.Handle;
 
-    { Make extra sure the captions are not displayed. They are already not
-      displayed, but better safe than sorry }
-    const ExStyle = SendMessage(Handle, TB_GETEXTENDEDSTYLE, 0, 0);
-    if ExStyle and TBSTYLE_EX_MIXEDBUTTONS = 0 then
-      SendMessage(Handle, TB_SETEXTENDEDSTYLE, 0, ExStyle or TBSTYLE_EX_MIXEDBUTTONS);
+    if SendMessage(Handle, TB_GETTEXTROWS, 0, 0) <> 0 then begin
+      const OldSize = Cardinal(SendMessage(Handle, TB_GETBUTTONSIZE, 0, 0));
+
+      { Hide the captions. This also stops Windows from widening all buttons to
+        fit the longest caption. To reproduce without this: send WM_GETOBJECT to
+        the toolbar, which shows the captions, then narrow the form until the
+        toolbar wraps, which widens the buttons. }
+      SendMessage(Handle, TB_SETMAXTEXTROWS, 0, 0);
+
+      { Restore the button size. The above made Windows recalculate it, which can
+        give a smaller or larger size than VCL set, depending on the DPI and the
+        theme. So adjust the padding by the difference. This can make the padding
+        negative, which Windows supports. }
+      const NewSize = Cardinal(SendMessage(Handle, TB_GETBUTTONSIZE, 0, 0));
+      const Padding = Cardinal(SendMessage(Handle, TB_GETPADDING, 0, 0));
+      SendMessage(Handle, TB_SETPADDING, 0,
+        MakeLParam(Word(LoWord(Padding) + LoWord(OldSize) - LoWord(NewSize)),
+          Word(HiWord(Padding) + HiWord(OldSize) - HiWord(NewSize))));
+      { Make Windows recalculate the button size, using the new padding }
+      SendMessage(Handle, TB_SETMAXTEXTROWS, 1, 0);
+      SendMessage(Handle, TB_SETMAXTEXTROWS, 0, 0);
+    end;
 
     for var I := 0 to FToolBar.ButtonCount - 1 do begin
       { The Buttons[] property is strange: it casts to TToolButton, but the result
