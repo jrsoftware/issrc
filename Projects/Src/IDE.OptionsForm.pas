@@ -20,13 +20,6 @@ uses
 type
   TOptionsFormDropDown = (odNone, odMemoKeyMapping, odLanguage);
 
-  { Interposer class for FontPanel: must be named as in the .dfm and be declared
-    before TOptionsForm }
-  TPanel = class(ExtCtrls.TPanel)
-  protected
-    procedure ChangeScale(M, D: Integer; isDpiChange: Boolean); override;
-  end;
-
   TOptionsForm = class(TIDEForm)
     OKButton: TButton;
     CancelButton: TButton;
@@ -95,6 +88,8 @@ type
       FDropDownOnNextShow: TOptionsFormDropDown;
     var
       {}
+  protected
+    procedure ScaleControlsForDpi(NewPPI: Integer); override;
   public
     class property DropDownOnNextShow: TOptionsFormDropDown write FDropDownOnNextShow;
   end;
@@ -106,19 +101,15 @@ uses
 
 {$R *.DFM}
 
-{ TPanel }
-
-procedure TPanel.ChangeScale(M, D: Integer; isDpiChange: Boolean);
+procedure TOptionsForm.ScaleControlsForDpi(NewPPI: Integer);
 begin
-  const FontSize = Font.Size;
+  const FontSize = FontPanel.Font.Size;
   inherited;
   { Keep the size, because it becomes the editor's font size. Also see
     TScintEdit.ChangeScale. }
-  if isDpiChange and not ParentFont then
-    Font.Size := FontSize;
+  if not FontPanel.ParentFont then
+    FontPanel.Font.Size := FontSize;
 end;
-
-{ TOptionsForm }
 
 procedure TOptionsForm.FormCreate(Sender: TObject);
 begin
