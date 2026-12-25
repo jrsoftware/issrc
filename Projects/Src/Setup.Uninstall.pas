@@ -521,7 +521,7 @@ begin
         if LogFilename = '' then
           StartLogging('Uninstall')
         else
-          StartLoggingWithFixedFilename(LogFilename);
+          StartLoggingWithFixedFilename(PathExpand(LogFilename));
       except
         on E: Exception do begin
           E.Message := 'Error creating log file:' + SNewLine2 + E.Message;
@@ -529,6 +529,9 @@ begin
         end;
       end;
     end;
+
+    SetCurrentDir(GetSystemDir); { After StartLoggingWithFixedFilename because LogFilename can be relative }
+
     LogSetupVersion;
     Log('Original Uninstall EXE: ' + UninstExeFilename);
     Log('Uninstall DAT: ' + UninstDataFilename);
@@ -829,8 +832,6 @@ begin
 
   try
     InitializeCommonVars;
-
-    SetCurrentDir(GetSystemDir);
 
     UninstExeFilename := NewParamStr(0);
     ProcessCommandLine;  { note: may change UninstExeFilename }
