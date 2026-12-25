@@ -161,13 +161,6 @@ type
     NavigatorSortRoutines: Boolean;
   end;
 
-  { Interposer class for AutoSize panels, like ToolBarPanel: must be named as in
-    the .dfm and be declared before TMainForm }
-  TPanel = class(ExtCtrls.TPanel)
-  private
-    procedure WMSize(var Message: TWMSize); message WM_SIZE;
-  end;
-
   TMainForm = class(TUIStateForm)
     MainMenu1: TMainMenu;
     FMenu: TMenuItem;
@@ -806,6 +799,7 @@ type
     procedure SetStatusPanelVisible(const AVisible: Boolean);
     procedure UpdateFindResultsListScrollWidth;
     { Other }
+    procedure AlignControls(AControl: TControl; var Rect: TRect); override;
     procedure CreateWnd; override;
     procedure WndProc(var Message: TMessage); override;
   public
@@ -922,20 +916,6 @@ begin
   finally
     FParentMenuItem.Visible := OldVisible;
   end;
-end;
-
-{ TPanel }
-
-procedure TPanel.WMSize(var Message: TWMSize);
-begin
-  inherited;
-  { VCL's WMSize normally calls Realign, but delays it while the form is
-    aligning its controls, to prevent a stack overflow with deeply nested
-    controls. An AutoSize panel needs it now, because the form uses the panel's
-    height to place the controls below it. This is safe: VCL still delays it
-    for the controls inside the panel, so only one level of nesting is added. }
-  if AutoSize then
-    Realign;
 end;
 
 { TMainForm }
@@ -1914,6 +1894,16 @@ begin
       equals #31. }
     Key := #0
   end;
+end;
+
+procedure TMainForm.AlignControls(AControl: TControl; var Rect: TRect);
+begin
+  { While the form aligns its controls, VCL delays the wrapping of the toolbar.
+    So set the panel's width first: this gives the panel its final height before
+    the form places the controls below it. }
+  if ToolBarPanel <> nil then
+    ToolBarPanel.Width := Rect.Width;
+  inherited;
 end;
 
 procedure TMainForm.FormResize(Sender: TObject);

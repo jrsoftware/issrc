@@ -12,18 +12,12 @@ unit IDE.RichEditForm;
 interface
 
 uses
-  Messages, Classes, UITypes, Controls, ComCtrls, ExtCtrls, ActnList, Actions,
+  Messages, Types, Classes, UITypes, Controls, ComCtrls, ExtCtrls, ActnList, Actions,
   StdActns, ExtActns, Dialogs, Forms, VirtualImageList, ImageList, ImgList,
   ToolWin, RichEditOleCallback,
   IDE.IDEForm;
 
 type
-  { Interposer class for ToolBarPanel, just like MainForm }
-  TPanel = class(ExtCtrls.TPanel)
-  private
-    procedure WMSize(var Message: TWMSize); message WM_SIZE;
-  end;
-
   TRichEditForm = class(TIDEForm)
     ToolBarPanel: TPanel;
     ToolBar: TToolBar;
@@ -123,6 +117,8 @@ type
     function SaveFile(const ASaveAs: Boolean): Boolean;
     function ChooseColor(const ACurrentColor, AAutoColor: TColor;
       out AColor: TColor): Boolean;
+  protected
+    procedure AlignControls(AControl: TControl; var Rect: TRect); override;
   public
     constructor Create(AOwner: TComponent); override;
     procedure UpdateTheme;
@@ -188,16 +184,6 @@ begin
   Move(pbBuff^, Data.Buffer[OldLength + 1], cb);
   pcb := cb;
   Result := 0;
-end;
-
-{ TPanel }
-
-procedure TPanel.WMSize(var Message: TWMSize);
-begin
-  inherited;
-  { See MainForm }
-  if AutoSize then
-    Realign;
 end;
 
 { TRichEditForm }
@@ -326,6 +312,14 @@ procedure TRichEditForm.FormShow(Sender: TObject);
 begin
   { Just like MainForm }
   ToolBarPanel.AutoSize := True;
+end;
+
+procedure TRichEditForm.AlignControls(AControl: TControl; var Rect: TRect);
+begin
+  { See MainForm }
+  if ToolBarPanel <> nil then
+    ToolBarPanel.Width := Rect.Width;
+  inherited;
 end;
 
 procedure TRichEditForm.FormClose(Sender: TObject; var Action: TCloseAction);
