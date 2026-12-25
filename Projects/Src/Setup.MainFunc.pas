@@ -3233,8 +3233,7 @@ begin
       LogFilename := '';
     end else if SameText(ParamName, '/Log=') then begin
       EnableLogging := True;
-      if not PathExpand(ParamValue, LogFilename) then
-        LogFilename := ParamValue;
+      LogFilename := ParamValue;
     end else if SameText(ParamName, '/Silent') then
       InitSilent := True
     else if SameText(ParamName, '/VerySilent') then
@@ -3497,7 +3496,7 @@ begin
             if LogFilename = '' then
               StartLogging('Setup')
             else
-              StartLoggingWithFixedFilename(LogFilename);
+              StartLoggingWithFixedFilename(PathExpand(LogFilename));
           except
             on E: Exception do begin
               E.Message := 'Error creating log file:' + SNewLine2 + E.Message;
