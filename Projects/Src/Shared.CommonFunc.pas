@@ -219,7 +219,6 @@ function NewTryStringToColor(const S: String; var Color: TColor): Boolean;
 function StrToSetupVersionData(const S: String; var VerData: TSetupVersionData): Boolean;
 procedure RemoveEmbeddedColorProfileFromBitmap(const BitmapFileData: Pointer;
   const BitmapFileSize: Int64);
-function GetFileSizeByName(const Filename: String; out Size: Int64): Boolean;
 
 implementation
 
@@ -1963,14 +1962,6 @@ begin
     Header.bV5ProfileData := 0;
     Header.bV5ProfileSize := 0;
   end;
-end;
-
-function GetFileSizeByName(const Filename: String; out Size: Int64): Boolean;
-begin
-  var Data: TWin32FileAttributeData;
-  Result := GetFileAttributesEx(PChar(Filename), GetFileExInfoStandard, @Data);
-  if Result then
-    Size := HighLowToInt64(Data.nFileSizeHigh, Data.nFileSizeLow);
 end;
 
 { TSimpleLock }

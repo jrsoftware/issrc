@@ -9264,7 +9264,7 @@ begin
 
         { Report size of resulting EXE }
         var ExeSize: Int64;
-        if not GetFileSizeByName(ExeFilename, ExeSize) then
+        if not GetSizeOfFile(ExeFilename, ExeSize) then
           AddStatusFmt(SCompilerStatusSizeOfResultingExeFailed, [GetLastError])
         else begin
           const ExeSizeInMBTimes10 = ((ExeSize * 10) + $FFFFF) shr 20;
