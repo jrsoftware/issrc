@@ -292,8 +292,8 @@ function GetLastWriteTimeOfFile(const Filename: String;
 var
   H: THandle;
 begin
-  H := CreateFile(PChar(Filename), 0, FILE_SHARE_READ or FILE_SHARE_WRITE,
-    nil, OPEN_EXISTING, 0, 0);
+  H := CreateFile(PChar(Filename), 0, FILE_SHARE_READ or FILE_SHARE_WRITE or
+    FILE_SHARE_DELETE, nil, OPEN_EXISTING, 0, 0);
   if H <> INVALID_HANDLE_VALUE then begin
     Result := GetFileTime(H, nil, nil, LastWriteTime);
     CloseHandle(H);
@@ -306,8 +306,8 @@ function GetSizeOfFile(const Filename: String; out Size: Int64): Boolean;
 { Returns True if the specified file exists and sets Size to its size. Otherwise
   like GetLastWriteTimeOfFile above. }
 begin
-  const H = CreateFile(PChar(Filename), 0, FILE_SHARE_READ or FILE_SHARE_WRITE,
-    nil, OPEN_EXISTING, 0, 0);
+  const H = CreateFile(PChar(Filename), 0, FILE_SHARE_READ or FILE_SHARE_WRITE or
+    FILE_SHARE_DELETE, nil, OPEN_EXISTING, 0, 0);
   if H <> INVALID_HANDLE_VALUE then begin
     Result := GetFileSizeEx(H, Size);
     CloseHandle(H);
