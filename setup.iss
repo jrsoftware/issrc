@@ -41,7 +41,8 @@ SetupMutex=InnoSetupCompilerSetupMutex7{#dasharch},Global\InnoSetupCompilerSetup
 WizardStyle=modern dynamic
 DefaultDirName={code:GetDefaultDirName|Inno Setup 7}
 DefaultGroupName=Inno Setup 7{#spacebit}
-PrivilegesRequiredOverridesAllowed=dialog
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=commandline
 AllowNoIcons=yes
 Compression=lzma2/ultra
 SolidCompression=yes
@@ -57,7 +58,7 @@ SetupArchitecture={#arch}
 #call EmitLanguagesSection
 
 [Messages]
-HelpTextNote=/PORTABLE=1%nEnable portable mode.
+HelpTextNote=/PORTABLE=0%nDisable portable mode.
 
 [Tasks]
 Name: desktopicon; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked; Check: not PortableCheck

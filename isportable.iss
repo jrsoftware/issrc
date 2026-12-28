@@ -8,7 +8,7 @@ Uninstallable=not PortableCheck
 [Code]
 function PortableCheck: Boolean;
 begin
-  Result := ExpandConstant('{param:portable|0}') = '1';
+  Result := ExpandConstant('{param:portable|1}') = '1';
 end;
 
 function GetDefaultDirName(Param: String): String;
@@ -18,6 +18,8 @@ begin
   else
     Result := '{autopf}';
   Result := ExpandConstant(AddBackslash(Result) + Param);
+  if PortableCheck then
+    Result := Result + ' (Preview)';
   if PortableCheck or not IsAdminInstallMode then
     Result := Result + '{#spacebit}';
 end;
