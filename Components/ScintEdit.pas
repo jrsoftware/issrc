@@ -203,6 +203,7 @@ type
     function GetReadOnly: Boolean;
     class function GetReplaceTargetMessage(const ReplaceMode: TScintReplaceMode): Cardinal; static;
     function GetRightBlankMarginWidth: Integer;
+    function GetScrollWidth: Integer;
     class function GetSearchFlags(const Options: TScintFindOptions): Integer; static;
     function GetSelection: TScintRange;
     function GetSelectionAnchorPosition(Selection: Integer): Integer;
@@ -254,6 +255,7 @@ type
     procedure SetRawText(const Value: TScintRawString);
     procedure SetReadOnly(const Value: Boolean);
     procedure SetRightBlankMarginWidth(const Value: Integer);
+    procedure SetScrollWidth(const Value: Integer);
     procedure SetSelection(const Value: TScintRange);
     procedure SetSelectionAnchorPosition(Selection: Integer; const Value: Integer);
     procedure SetSelectionAnchorVirtualSpace(Selection: Integer;
@@ -290,6 +292,7 @@ type
   protected
     procedure Change(const AInserting: Boolean; const AStartPos, ALength,
       ALinesDelta: Integer); virtual;
+    procedure ChangeScale(M, D: Integer; isDpiChange: Boolean); override;
     procedure CheckPosRange(const StartPos, EndPos: Integer);
     procedure CreateParams(var Params: TCreateParams); override;
     procedure CreateWnd; override;
@@ -396,7 +399,7 @@ type
     function GetWordEndPosition(const Pos: Integer; const OnlyWordChars: Boolean): Integer;
     function GetWordStartPosition(const Pos: Integer; const OnlyWordChars: Boolean): Integer;
     procedure HideLines(const StartLine, EndLine: Integer);
-    function IsPositionInViewVertically(const Pos: Integer): Boolean;
+    function IsPositionInViewVertically(const Pos: Integer; const ExtraViewHeight: Integer = 0): Boolean;
     class function KeyCodeAndShiftToKeyDefinition(const KeyCode: TScintKeyCode;
       Shift: TShiftState): TScintKeyDefinition; static;
     function MainSelTextEquals(const S: String;
@@ -451,6 +454,7 @@ type
     function TestRegularExpression(const S: String): Boolean;
     function TestRawRegularExpression(const S: TScintRawString): Boolean;
     procedure Undo;
+    procedure UpdateScrollBars;
     procedure UpdateStyleAttributes;
     function WordAtCaret: String;
     function WordAtCaretRange: TScintRange;
@@ -499,6 +503,7 @@ type
     property RawTextLength: Integer read GetRawTextLength;
     property ReadOnly: Boolean read GetReadOnly write SetReadOnly;
     property RightBlankMarginWidth: Integer read GetRightBlankMarginWidth write SetRightBlankMarginWidth;
+    property ScrollWidth: Integer read GetScrollWidth write SetScrollWidth;
     property Selection: TScintRange read GetSelection write SetSelection;
     property SelectionAnchorPosition[Selection: Integer]: Integer read GetSelectionAnchorPosition write SetSelectionAnchorPosition;
     property SelectionAnchorVirtualSpace[Selection: Integer]: Integer read GetSelectionAnchorVirtualSpace write SetSelectionAnchorVirtualSpace;
@@ -923,6 +928,16 @@ begin
   end;
 end;
 
+procedure TScintEdit.ChangeScale(M, D: Integer; isDpiChange: Boolean);
+begin
+  const FontSize = Font.Size;
+  inherited;
+  { The VCL scales the font's height, which can round its size, for example from
+    10 to 11. Scintilla uses the size and scales it itself, so keep the size. }
+  if isDpiChange and not ParentFont then
+    Font.Size := FontSize;
+end;
+
 procedure TScintEdit.CheckPosRange(const StartPos, EndPos: Integer);
 begin
   if (StartPos < 0) or (StartPos > EndPos) or (EndPos > GetRawTextLength) then
@@ -1055,6 +1070,7 @@ begin
   Call(SCI_SETCOMMANDEVENTS, 0, 0);
   SetChangeNotifications(True);
   Call(SCI_SETCARETPERIOD, GetCaretBlinkTime, 0);
+  SetScrollWidth(1);
   Call(SCI_SETSCROLLWIDTHTRACKING, 1, 0);
   { The default popup menu conflicts with the VCL's PopupMenu }
   Call(SCI_USEPOPUP, 0, 0);
@@ -1655,6 +1671,11 @@ begin
   Result := Call(SCI_GETMARGINRIGHT, 0, 0);
 end;
 
+function TScintEdit.GetScrollWidth: Integer;
+begin
+  Result := Call(SCI_GETSCROLLWIDTH, 0, 0);
+end;
+
 class function TScintEdit.GetSearchFlags(const Options: TScintFindOptions): Integer;
 begin
   { Note: Scintilla ignores SCFIND_WHOLEWORD when SCFIND_REGEXP is set }
@@ -1898,12 +1919,17 @@ begin
     System.SetCodePage(RawByteString(S), FCodePage, False);
 end;
 
-function TScintEdit.IsPositionInViewVertically(const Pos: Integer): Boolean;
+function TScintEdit.IsPositionInViewVertically(const Pos, ExtraViewHeight: Integer): Boolean;
+{ ExtraViewHeight is the height below the client area to count as in view too }
 var
   P: TPoint;
 begin
+  { Pos can be on a hidden line, like the caret's position after a fold }
+  if Call(SCI_GETLINEVISIBLE, GetLineFromPosition(Pos), 0) = 0 then
+    Exit(False);
+
   P := GetPointFromPosition(Pos);
-  Result := (P.Y >= 0) and (P.Y + GetLineHeight <= ClientHeight);
+  Result := (P.Y >= 0) and (P.Y + GetLineHeight <= ClientHeight + ExtraViewHeight);
 end;
 
 class function TScintEdit.KeyCodeAndShiftToKeyDefinition(
@@ -1995,10 +2021,10 @@ begin
       end;
     SCN_ZOOM:
       begin
+        if FLineNumbers or FFoldLevelNumbersOrLineState then
+          UpdateLineNumbersWidth; { Before OnZoom, so that its handler sees the final margin width }
         if Assigned(FOnZoom) then
           FOnZoom(Self);
-        if FLineNumbers or FFoldLevelNumbersOrLineState then
-          UpdateLineNumbersWidth;
       end;
   end;
 end;
@@ -2372,7 +2398,7 @@ procedure TScintEdit.SetDocumentPointer(const Value: Pointer);
   ChangeNotifications, Color, FillSelectionToEdge, FoldFlags, Font,
   FontQuality, HorizontalScrollBar, IndentationGuides, IndicatorStyle,
   InsertMode, LeftBlankMarginWidth, LineHeight, LineNumbers, LinesInWindow,
-  MainSelection, MarkerSymbol, RawCaretLineText, RightBlankMarginWidth,
+  MainSelection, MarkerSymbol, RawCaretLineText, RightBlankMarginWidth, ScrollWidth,
   TabMinimumWidth, Target, TopLine, UndoSelectionHistory, UseStyleAttributes,
   VerticalScrollBar, VirtualSpaceOptions, WordWrap, XOffset, Zoom, and the
   Caret*, Margin* and Selection* properties. Also what AddSelection,
@@ -2426,7 +2452,7 @@ procedure TScintEdit.SetDocumentPointer(const Value: Pointer);
    SCI_SETCOPYSEPARATOR, SCI_SETELEMENTCOLOUR, SCI_SETFOLDMARGIN*,
    SCI_SETMARGINCURSORN, SCI_SETMARGINMASKN, SCI_SETMARGINSENSITIVEN,
    SCI_SETMOUSEMAPPING, SCI_SETMULTIPASTE, SCI_SETMULTIPLESELECTION,
-   SCI_SETSCROLLWIDTH, SCI_SETVIEWWS, SCI_SETWHITESPACESIZE,
+   SCI_SETVIEWWS, SCI_SETWHITESPACESIZE,
    SCI_TARGETWHOLEDOCUMENT, and the SCI_INDICSET* messages other than
    SCI_INDICSETSTYLE. }
 begin
@@ -2639,6 +2665,11 @@ begin
       FOnModifiedChange(Self);
   end;
   Call(SCI_SETSAVEPOINT, 0, 0);
+end;
+
+procedure TScintEdit.SetScrollWidth(const Value: Integer);
+begin
+  Call(SCI_SETSCROLLWIDTH, Value, 0);
 end;
 
 procedure TScintEdit.SetSelection(const Value: TScintRange);
@@ -3136,6 +3167,15 @@ begin
     if Assigned(FOnLineNumbersWidthChange) then
       FOnLineNumbersWidthChange(Self);
   end;
+end;
+
+procedure TScintEdit.UpdateScrollBars;
+{ Scintilla skips scrollbar updates while its window is hidden, so call this
+  procedure after showing it }
+begin
+  if GetWindowLong(Handle, GWL_STYLE) and WS_VISIBLE = 0 then
+    Error('UpdateScrollBars: Window is hidden'); { Windows makes a hidden window visible on WM_SETREDRAW }
+  SendMessage(Handle, WM_SETREDRAW, 1, 0); { Makes Scintilla update the range and position of both scrollbars }
 end;
 
 procedure TScintEdit.UpdateStyleAttributes;

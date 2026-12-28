@@ -260,7 +260,7 @@ procedure InitializeSectionMetadata;
     case SetupSectionDirective of
       { directives with a fixed value-list default }
       ssCompression: Result := 'lzma2/max';
-      ssInternalCompressLevel: Result := 'normal';
+      ssInternalCompressLevel: Result := 'max';
       ssEncryptionKeyDerivation: Result := 'pbkdf2/220000';
       ssPrivilegesRequired: Result := 'admin';
       ssUninstallLogMode: Result := 'append';

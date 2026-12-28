@@ -546,8 +546,6 @@ procedure TMinimap.WMPaint(var Message: TWMPaint);
 { Paints Scintilla's content into a bitmap first, so we can make changes to it
   ourselves afterwards. Uses WM_PRINTCLIENT because Scintilla's own WM_PAINT
   ignores Message.DC and paints straight to the screen. }
-const
-  ShadowWidth = 4;
 
   procedure PrintClient(const DC: HDC);
   begin
@@ -602,6 +600,7 @@ const
 
   procedure DrawShadow(const DC: HDC);
   const
+    ShadowWidth = 4;
     { The 4 darkest columns of VS Code's shadow, see --vscode-shadow-md, used
       by minimap-shadow-visible in minimap.css. Not scaled for DPI, like the
       gutter the shadow is in. So our shadow is always 4 pixels. VS Code's
@@ -704,10 +703,7 @@ const
       SliderAlpha := SliderAlphasDragging[Theme.Typ]
     else
       SliderAlpha := SliderAlphas[Theme.Typ, FHoveringSlider];
-    var DrawnSliderRect := SliderRect;
-    if FShowShadow then
-      DrawnSliderRect.Left := ShadowWidth;
-    DrawAlphaRects(DC, [DrawnSliderRect], Theme.Colors[tcFore], SliderAlpha);
+    DrawAlphaRects(DC, [SliderRect], Theme.Colors[tcFore], SliderAlpha);
   end;
 
   function PaintToBitmap(const DC: HDC): Boolean;

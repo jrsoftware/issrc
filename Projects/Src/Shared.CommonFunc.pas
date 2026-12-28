@@ -133,8 +133,7 @@ function SetIniBool(const Section, Key: String; const Value: Boolean; const File
 procedure DeleteIniEntry(const Section, Key, Filename: String);
 procedure DeleteIniSection(const Section, Filename: String);
 function GetEnv(const EnvVar: String): String;
-function GetCmdTail: String;
-function GetCmdTailEx(StartIndex: Integer): String;
+function GetCmdTail(StartIndex: Integer = 1): String;
 function NewParamCount: Integer;
 function NewParamStr(Index: Integer): string;
 function AddQuotes(const S: String): String;
@@ -293,8 +292,8 @@ function GetLastWriteTimeOfFile(const Filename: String;
 var
   H: THandle;
 begin
-  H := CreateFile(PChar(Filename), 0, FILE_SHARE_READ or FILE_SHARE_WRITE,
-    nil, OPEN_EXISTING, 0, 0);
+  H := CreateFile(PChar(Filename), 0, FILE_SHARE_READ or FILE_SHARE_WRITE or
+    FILE_SHARE_DELETE, nil, OPEN_EXISTING, 0, 0);
   if H <> INVALID_HANDLE_VALUE then begin
     Result := GetFileTime(H, nil, nil, LastWriteTime);
     CloseHandle(H);
@@ -307,8 +306,8 @@ function GetSizeOfFile(const Filename: String; out Size: Int64): Boolean;
 { Returns True if the specified file exists and sets Size to its size. Otherwise
   like GetLastWriteTimeOfFile above. }
 begin
-  const H = CreateFile(PChar(Filename), 0, FILE_SHARE_READ or FILE_SHARE_WRITE,
-    nil, OPEN_EXISTING, 0, 0);
+  const H = CreateFile(PChar(Filename), 0, FILE_SHARE_READ or FILE_SHARE_WRITE or
+    FILE_SHARE_DELETE, nil, OPEN_EXISTING, 0, 0);
   if H <> INVALID_HANDLE_VALUE then begin
     Result := GetFileSizeEx(H, Size);
     CloseHandle(H);
@@ -503,16 +502,7 @@ begin
     Inc(Result);
 end;
 
-function GetCmdTail: String;
-{ Returns all command-line parameters passed to the process as a single
-  string. }
-var
-  S: String;
-begin
-  Result := GetParamStr(GetCommandLine, S);
-end;
-
-function GetCmdTailEx(StartIndex: Integer): String;
+function GetCmdTail(StartIndex: Integer = 1): String;
 { Returns all command-line parameters passed to the process as a single
   string, starting with StartIndex (one-based). }
 var
@@ -1190,6 +1180,9 @@ begin
   Result := InternalGetCurrentProcessTokenInformationSid(TokenIntegrityLevel);
 end;
 
+function CheckTokenMembership(TokenHandle: THandle; SidToCheck: PSID;
+  var IsMember: BOOL): BOOL; stdcall; external advapi32;
+
 function IsAdminLoggedOn: Boolean;
 { Returns True if the logged-on user is a member of the Administrators local
   group. }
@@ -1201,16 +1194,9 @@ function IsAdminLoggedOn: Boolean;
     SECURITY_NT_AUTHORITY: TSIDIdentifierAuthority =
       (Value: (0, 0, 0, 0, 0, 5));
     SECURITY_BUILTIN_DOMAIN_RID = $00000020;
-    SE_GROUP_ENABLED           = $00000004;
-    SE_GROUP_USE_FOR_DENY_ONLY = $00000010;
   var
     Sid: PSID;
-    CheckTokenMembership: function(TokenHandle: THandle; SidToCheck: PSID;
-      var IsMember: BOOL): BOOL; stdcall;
     IsMember: BOOL;
-    Token: THandle;
-    GroupInfoSize: DWORD;
-    GroupInfo: PTokenGroups;
   begin
     Result := False;
 
@@ -1219,50 +1205,8 @@ function IsAdminLoggedOn: Boolean;
        0, 0, 0, 0, 0, 0, Sid) then
       Exit;
     try
-      { Use CheckTokenMembership if available. MSDN states:
-        "The CheckTokenMembership function should be used with Windows 2000 and
-        later to determine whether a specified SID is present and enabled in an
-        access token. This function eliminates potential misinterpretations of
-        the active group membership if changes to access tokens are made in
-        future releases." }
-      CheckTokenMembership := GetProcAddress(GetModuleHandle(advapi32),
-        'CheckTokenMembership');
-      if Assigned(CheckTokenMembership) then begin
-        if CheckTokenMembership(0, Sid, IsMember) then
-          Result := IsMember;
-      end
-      else begin { Should never happen }
-        GroupInfo := nil;
-        if not OpenThreadToken(GetCurrentThread, TOKEN_QUERY, True, Token) then begin
-          if GetLastError <> ERROR_NO_TOKEN then
-            Exit;
-          if not OpenProcessToken(GetCurrentProcess, TOKEN_QUERY, Token) then
-            Exit;
-        end;
-        try
-          GroupInfoSize := 0;
-          if not GetTokenInformation(Token, TokenGroups, nil, 0, GroupInfoSize) and
-             (GetLastError <> ERROR_INSUFFICIENT_BUFFER) then
-            Exit;
-
-          GetMem(GroupInfo, GroupInfoSize);
-          if not GetTokenInformation(Token, TokenGroups, GroupInfo,
-             GroupInfoSize, GroupInfoSize) then
-            Exit;
-
-          for var I := 0 to GroupInfo.GroupCount-1 do begin
-            if EqualSid(Sid, GroupInfo.Groups[I].Sid) and
-               (GroupInfo.Groups[I].Attributes and (SE_GROUP_ENABLED or
-                SE_GROUP_USE_FOR_DENY_ONLY) = SE_GROUP_ENABLED) then begin
-              Result := True;
-              Break;
-            end;
-          end;
-        finally
-          FreeMem(GroupInfo);
-          CloseHandle(Token);
-        end;
-      end;
+      if CheckTokenMembership(0, Sid, IsMember) then
+        Result := IsMember;
     finally
       FreeSid(Sid);
     end;

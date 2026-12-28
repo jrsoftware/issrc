@@ -8368,7 +8368,7 @@ begin
     if not FixedOutputBaseFilename then
       OutputBaseFilename := 'mysetup';
     if not FixedNoCompression then begin
-      InternalCompressLevel := clLZMANormal;
+      InternalCompressLevel := clLZMAMax;
       CompressMethod := cmLZMA2;
       CompressLevel := clLZMAMax;
     end;
@@ -9260,6 +9260,16 @@ begin
         if SignTools.Count > 0 then begin
           AddStatus(SCompilerStatusSigningSetup);
           Sign(ExeFileName); { Has its own retry mechanism }
+        end;
+
+        { Report size of resulting EXE }
+        var ExeSize: Int64;
+        if not GetSizeOfFile(ExeFilename, ExeSize) then
+          AddStatusFmt(SCompilerStatusSizeOfResultingExeFailed, [GetLastError])
+        else begin
+          const ExeSizeInMBTimes10 = ((ExeSize * 10) + $FFFFF) shr 20;
+          AddStatusFmt(SCompilerStatusSizeOfResultingExe,
+            [ExeSizeInMBTimes10 / 10, Extended(ExeSize)]);
         end;
       except
         EmptyOutputDir(False);

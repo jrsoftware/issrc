@@ -19,7 +19,7 @@ implementation
 
 uses
   Windows,
-  SysUtils, Classes, StrUtils, Math, Dialogs, Menus, Graphics,
+  SysUtils, Classes, StrUtils, Math, Dialogs, Menus, StdCtrls, Graphics,
   ScintEdit,
   IDE.Messages, IDE.LocalizeFunc, IDE.HelperFunc;
 
@@ -122,6 +122,26 @@ begin
     Assert(MenuItem.Caption = '&Open'#9 + CtrlText + 'A');
   finally
     MenuItem.Free;
+  end;
+end;
+
+procedure TestAddLines;
+begin
+  { The last line is fully in view, also when it makes the horizontal scroll
+    bar appear }
+  const ListBox = TListBox.CreateParented(HWND_MESSAGE);
+  try
+    { Sized in items, because the font and the scroll bars scale with the DPI }
+    ListBox.HandleNeeded;
+    const ItemHeight = ListBox.ItemHeight;
+    ListBox.ClientWidth := 10 * ItemHeight;
+    ListBox.ClientHeight := 10 * ItemHeight;
+    for var I := 1 to 20 do
+      AddLines(ListBox, 'x', nil, False, alpNone, 0);
+    AddLines(ListBox, StringOfChar('x', 500), nil, False, alpNone, 0);
+    Assert(ListBox.ItemRect(ListBox.Items.Count-1).Bottom <= ListBox.ClientHeight);
+  finally
+    ListBox.Free;
   end;
 end;
 
@@ -470,6 +490,7 @@ begin
   TestWindowsVersionHelpers;
   TestMiscHelpers;
   TestShortCutHelpers;
+  TestAddLines;
   TestSetLowPriority;
   TestGetSetupDirectiveDefaultValue;
   TestTryStrToLanguage;

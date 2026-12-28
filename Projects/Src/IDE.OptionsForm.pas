@@ -88,6 +88,8 @@ type
       FDropDownOnNextShow: TOptionsFormDropDown;
     var
       {}
+  protected
+    procedure ScaleControlsForDpi(NewPPI: Integer); override;
   public
     class property DropDownOnNextShow: TOptionsFormDropDown write FDropDownOnNextShow;
   end;
@@ -98,6 +100,16 @@ uses
   Shared.CommonFunc.Vcl, Shared.CommonFunc, IDE.FileAssocFunc, IDE.Messages, IDE.LocalizeFunc;
 
 {$R *.DFM}
+
+procedure TOptionsForm.ScaleControlsForDpi(NewPPI: Integer);
+begin
+  const FontSize = FontPanel.Font.Size;
+  inherited;
+  { Keep the size, because it becomes the editor's font size. Also see
+    TScintEdit.ChangeScale. }
+  if not FontPanel.ParentFont then
+    FontPanel.Font.Size := FontSize;
+end;
 
 procedure TOptionsForm.FormCreate(Sender: TObject);
 begin

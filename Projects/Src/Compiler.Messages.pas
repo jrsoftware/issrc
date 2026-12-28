@@ -62,6 +62,8 @@ const
   SCompilerStatusSigning = '   Running Sign Tool %s: %s';
   SCompilerStatusSigningWithDelay = '   Running Sign Tool %s in %d milliseconds: %s';
   SCompilerStatusWillRetrySigning = '   Sign Tool command failed (%s). Will retry (%d tries left).';
+  SCompilerStatusSizeOfResultingExe = '   Size of resulting EXE: %.1n MB / %.0n bytes';
+  SCompilerStatusSizeOfResultingExeFailed = '   Size of resulting EXE: Failed to query (%u)';
 
   { Fatal errors }
   SCompilerUnknownFilenamePrefix = 'Unknown filename prefix "%s"';

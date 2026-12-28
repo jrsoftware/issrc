@@ -173,21 +173,26 @@ For conditions of distribution and use, see <tt><a href="files/is/license.txt">L
     <li>Added new <tt>--no-recently-opened</tt> (<tt>-norecent</tt>) command-line option to keep the script file named on the command line out of the list of recently opened files.</li>
     <li>Pressing Esc while a bottom pane, such as <i>Compiler Output</i>, is focused returns focus to the editor.</li>
     <li><i>Find</i> and <i>Go to Line</i> now center the view and unfold sections.</li>
+    <li>The editor's horizontal scrollbar is now only shown when needed.</li>
     <li><i>Fixes:</i>
     <ul>
       <li>A folded section could unfold by itself after an edit on its first line or anywhere above it (broken since section folding was introduced in 6.4.0).</li>
       <li>A script file name specified on the command line as <tt>\MyScript.iss</tt> or <tt>C:MyScript.iss</tt>, so without a drive or without a backslash after the drive, could open the wrong file because it didn't use the current directory.</li>
+      <li>After typing the closing parenthesis of a nested call, such as in <tt>MsgBox(IntToStr(1)</tt>, the parameter hint of the outer call didn't reappear (broken since 7.0.0).</li>
+      <li>After a screen reader or another accessibility tool was used, the toolbar buttons could show their captions and become much wider (broken since 7.1.0).</li>
+      <li>After maximizing or restoring a narrow window, an empty band could stay below the toolbar, or the toolbar's lower rows could be covered.</li>
     </ul>
     </li>
   </ul>
   </li>
+  <li>The <tt>[Setup]</tt> section directive <tt>InternalCompressLevel</tt> now defaults to <tt>max</tt>. (The previous default was <tt>normal</tt>.)</li>
   <li>The <tt>[Setup]</tt> section directives which take a color now accept all standard web color names defined by CSS, such as <tt>orange</tt> and <tt>cornflowerblue</tt>, as well as the short <tt>#<i>rgb</i></tt> form.</li>
   <li>Added support for <tt>.bmp</tt> files with an embedded color profile to Setup and Uninstall.</li>
   <li>The <tt>{log}</tt> constant now always returns a full path, also when a relative file name is specified with Setup or Uninstall command-line parameter <tt>/LOG=</tt>, so it no longer depends on the current directory.</li>
   <li>Pascal Scripting:
   <ul>
     <li>Added new support function <tt>IsDotNetRuntimeInstalled</tt> to check if a .NET (formerly .NET Core) shared runtime, such as the .NET Desktop Runtime, is installed for a specific architecture.</li>
-    <li>Support functions <tt>FileSize</tt> and <tt>FileSize64</tt> no longer need read access to the file. For example, they now also work for a file which another process has open exclusively.</li>
+    <li>Support functions <tt>FileSize</tt> and <tt>FileSize64</tt> no longer request read access when opening the file. For example, they now also work for a file which another process has open exclusively.</li>
     <li>Support function <tt>StrToColor</tt> now accepts all values accepted by the <tt>[Setup]</tt> section directives which take a color, in addition to the <tt>#<i>rrggbb</i></tt> form it already accepted.</li>
     <li>Buttons of type <tt>TBitmapButton</tt> can now also be pressed with Enter, instead of only with Space, and take part in default button handling. They now descend from <tt>TButtonControl</tt> instead of <tt>TCustomControl</tt>, and new properties <tt>Cancel</tt> (which allows pressing them with Esc), <tt>Default</tt>, and <tt>ModalResult</tt> were added.</li>
     <li><i>Fixes:</i>

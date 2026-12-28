@@ -46,7 +46,7 @@ var
   UninstDataFile: TFile;
   UninstLog: TExtUninstallLog = nil;
   DidRespawn, SecondPhase: Boolean;
-  EnableLogging, DidExpandLogFilename, Silent, VerySilent, NoRestart, KeepExeDatMsgFiles: Boolean;
+  EnableLogging, Silent, VerySilent, NoRestart, KeepExeDatMsgFiles: Boolean;
   LogFilename: String;
   InitialProcessWnd, FirstPhaseWnd, DebugServerWnd: HWND;
   OldWindowProc: Pointer;
@@ -275,7 +275,6 @@ begin
     Also see Setup.MainFunc's InitializeSetup }
   NewParamsForCode.Add(NewParamStr(0));
 
-  var InitProcLogFilename := '';
   for I := 1 to NewParamCount do begin
     SplitNewParamStr(I, ParamName, ParamValue);
     ParamIsAutomaticInternal := False;
@@ -285,9 +284,6 @@ begin
     end else if SameText(ParamName, '/Log=') then begin
       EnableLogging := True;
       LogFilename := ParamValue;
-    end else if SameText(ParamName, '/INITPROCLOG=') then begin
-      ParamIsAutomaticInternal := True;
-      InitProcLogFilename := ParamValue;
     end else if SameText(ParamName, '/INITPROCWND=') then begin
       ParamIsAutomaticInternal := True;
       DidRespawn := True;
@@ -320,16 +316,6 @@ begin
       KeepExeDatMsgFiles := True;
     if not ParamIsAutomaticInternal then
       NewParamsForCode.Add(NewParamStr(I));
-  end;
-
-  if InitProcLogFilename <> '' then
-    LogFilename := InitProcLogFilename
-  else begin
-    var ExpandedLogFilename: String;
-    if PathExpand(LogFilename, ExpandedLogFilename) then begin
-      DidExpandLogFilename := not PathSame(ExpandedLogFilename, LogFilename);
-      LogFilename := ExpandedLogFilename;
-    end;
   end;
 
   if WantToSuppressMsgBoxes and (Silent or VerySilent) then
@@ -368,13 +354,6 @@ begin
   end;
 end;
 
-function GetCmdTailWithExpandedLogFilename: String;
-begin
-  Result := GetCmdTail;
-  if DidExpandLogFilename then
-    Result := Format('/INITPROCLOG="%s" ', [LogFilename]) + Result;
-end;
-
 function RespawnFirstPhaseIfNeeded: Boolean;
 var
   F: TFile;
@@ -394,16 +373,9 @@ begin
   RequireAdmin := (ufAdminInstalled in Flags) or (ufPowerUserInstalled in Flags);
 
   if NeedToRespawnSelfElevated(RequireAdmin, False) then begin
-    if DidExpandLogFilename then begin
-      { Use GetFinalFileName to resolve SUBST'ed and network drives, which the
-        elevated process may not have }
-      const LogName = PathExtractName(LogFilename);
-      if LogName <> '' then
-        LogFilename := AddBackslash(GetFinalFileName(PathExtractDir(LogFilename))) + LogName;
-    end;
     { The UInt32 cast prevents sign extension }
     RespawnProcess(True, UninstExeFilename,
-      Format('/INITPROCWND=$%x ', [UInt32(Application.Handle)]) + GetCmdTailWithExpandedLogFilename,
+      Format('/INITPROCWND=$%x ', [UInt32(Application.Handle)]) + GetCmdTail,
       nil, UninstallExitCode);
     Result := True;
   end;
@@ -440,7 +412,7 @@ begin
     { Execute the copy of itself ("second phase"). The UInt32 cast prevents
       sign extension }
     ProcessHandle := Exec(TempFile, Format('/SECONDPHASE="%s" /FIRSTPHASEWND=$%x ',
-      [NewParamStr(0), UInt32(Wnd)]) + GetCmdTailWithExpandedLogFilename);
+      [NewParamStr(0), UInt32(Wnd)]) + GetCmdTail);
     ShouldDeleteTempDir := False;
 
     { Wait till the second phase process unexpectedly dies or is ready
@@ -549,7 +521,7 @@ begin
         if LogFilename = '' then
           StartLogging('Uninstall')
         else
-          StartLoggingWithFixedFilename(LogFilename);
+          StartLoggingWithFixedFilename(PathExpand(LogFilename));
       except
         on E: Exception do begin
           E.Message := 'Error creating log file:' + SNewLine2 + E.Message;
@@ -557,6 +529,9 @@ begin
         end;
       end;
     end;
+
+    SetCurrentDir(GetSystemDir); { After StartLoggingWithFixedFilename because LogFilename can be relative }
+
     LogSetupVersion;
     Log('Original Uninstall EXE: ' + UninstExeFilename);
     Log('Uninstall DAT: ' + UninstDataFilename);
@@ -860,10 +835,6 @@ begin
 
     UninstExeFilename := NewParamStr(0);
     ProcessCommandLine;  { note: may change UninstExeFilename }
-
-    { Done after ProcessCommandLine because it expands the log filename }
-    SetCurrentDir(GetSystemDir);
-
     UninstDataFilename := PathChangeExt(UninstExeFilename, '.dat');
     UninstMsgFilename := PathChangeExt(UninstExeFilename, '.msg');
 

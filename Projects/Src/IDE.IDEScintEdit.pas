@@ -94,8 +94,13 @@ type
       FUseFolding: Boolean;
       FOpeningFile: Boolean;
       FUsed: Boolean; { The IDE only shows 1 memo at a time so can't use .Visible to check if a memo is used }
+      FVerticalScrollBarWidthReserved: Boolean;
+      FLastSize: TSize; { See Resize }
+      FHadHorizontalScrollBar: Boolean; { See Resize }
       FIndicatorCount: array[TIDEScintIndicatorNumber] of Integer;
       FIndicatorHash: array[TIDEScintIndicatorNumber] of String;
+      FCaretOnPendingSquiggly: Boolean;
+      FPendingSquigglyCaretPos: Integer;
       procedure AddComplexCommand(const ShortCut: TShortCut;
         Command: TIDEScintComplexCommand; const AlternativeShortCut: Boolean = False);
       procedure SetUseFolding(const Value: Boolean);
@@ -105,14 +110,23 @@ type
       procedure UpdateSmartHome;
   protected
     procedure CreateWnd; override;
+    procedure Resize; override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    { For TMainForm.MemoUpdateUI's UpdatePendingSquiggly }
+    property CaretOnPendingSquiggly: Boolean read FCaretOnPendingSquiggly write FCaretOnPendingSquiggly;
+    property PendingSquigglyCaretPos: Integer read FPendingSquigglyCaretPos write FPendingSquigglyCaretPos;
     property OpeningFile: Boolean read FOpeningFile write FOpeningFile;
     property Used: Boolean read FUsed write FUsed;
+    { Set if RightBlankMarginWidth includes the width of the vertical scrollbar while it's hidden }
+    property VerticalScrollBarWidthReserved: Boolean read FVerticalScrollBarWidthReserved write FVerticalScrollBarWidthReserved;
     function GetComplexCommand(const ShortCut: TShortCut): TIDEScintComplexCommand;
     function GetComplexCommandShortCut(const Command: TIDEScintComplexCommand): TShortCut;
     function GetRectExtendShiftState: TShiftState;
+    function GetTextAreaWidth: Integer;
+    function IsHorizontalScrollBarShown: Boolean;
+    procedure ResetScrollWidth(const OnlyIfAllLinesFitVertically: Boolean = False);
     procedure UpdateIndicators(const Ranges: TScintRangeList;
       const IndicatorNumber: TIDEScintIndicatorNumber);
     procedure UpdateWidthsAndSizes(const IconMarkersWidth,
@@ -193,7 +207,7 @@ type
 implementation
 
 uses
-  SysUtils, SHA256, ScintInt.InnoSetup;
+  SysUtils, Math, SHA256, ScintInt.InnoSetup;
 
 { TIDEScintEditBase }
 
@@ -306,8 +320,6 @@ begin
 
   AssignCmdKey('Z', [ssShift, ssCtrl], SCI_REDO);
   
-  Call(SCI_SETSCROLLWIDTH, 1024 * GetTextWidth(0, 'X'), 0);
-
   IndicatorStyle[minSquiggly] := sisSquiggle; { Overwritten by TMainForm.SyncEditorOptions }
   Call(SCI_INDICSETFORE, minSquiggly, clRed); { May be overwritten by UpdateThemeColorsAndStyleAttributes }
 
@@ -388,6 +400,130 @@ begin
   Result := [ssShift, ssAlt];
   if FKeyMappingType = kmtVSCode then
     Include(Result, ssCtrl);
+end;
+
+function TIDEScintEdit.GetTextAreaWidth: Integer;
+begin
+  Result := ClientWidth - LeftBlankMarginWidth - RightBlankMarginWidth;
+  for var Margin := 0 to MarginCount-1 do
+    Dec(Result, MarginWidth[Margin]);
+end;
+
+function TIDEScintEdit.IsHorizontalScrollBarShown: Boolean;
+begin
+  Result := GetWindowLong(Handle, GWL_STYLE) and WS_HSCROLL <> 0;
+end;
+
+procedure TIDEScintEdit.ResetScrollWidth(const OnlyIfAllLinesFitVertically: Boolean);
+{ Scintilla never adjusts the scroll width to be narrower, so call this procedure
+  to reset the scroll width to the width of the widest line in view, for example
+  after loading a new file into an existing editor. Keeps XOffset, except if all
+  lines fit both vertically and horizontally, and the caret, which can be in
+  virtual space, fits too or is on a line hidden by folding. With word wrap on,
+  just sets the scroll width to 1. The editor must be visible and its margins up
+  to date. }
+
+  function GetXInLine(const Pos: Integer): Integer;
+  begin
+    Result := GetPointFromPosition(Pos).X -
+      GetPointFromPosition(GetPositionFromLine(GetLineFromPosition(Pos))).X;
+  end;
+
+  function GetVirtualSpaceWidth: Integer;
+  begin
+    { Scintilla gives virtual space the style of the last character of the line.
+      StyleNeeded isn't called first: it can unfold lines, and an outdated style
+      changes the width only slightly. }
+    const StylePos = Max(GetLineEndPosition(CaretLine)-1, GetPositionFromLine(CaretLine));
+    Result := CaretVirtualSpace * GetTextWidth(GetStyleAtPosition(StylePos), ' ');
+  end;
+
+begin
+  var NewScrollWidth := 1; { Scintilla ignores 0 }
+
+  try
+    if not WordWrap then begin
+
+      var ViewHeight := ClientHeight;
+
+      { Include the height of the horizontal scrollbar, so that the scrollbar
+        hides if all lines fit without it }
+      if IsHorizontalScrollBarShown then
+        Inc(ViewHeight, GetSystemMetrics(SM_CYHSCROLL));
+
+      const DisplayLineCount = GetVisibleLineFromDocLine(Lines.Count);
+      const FullLinesInView = ViewHeight div LineHeight;
+      const AllLinesFitVertically = DisplayLineCount <= FullLinesInView;
+
+      if OnlyIfAllLinesFitVertically and not AllLinesFitVertically then
+        Exit;
+
+      { At the end of the script, Scintilla scrolls up to fill the view when the
+        scrollbar hides, so lines above the top line should count as in view too }
+      const FirstDisplayLine = Min(TopLine, Max(DisplayLineCount - FullLinesInView, 0));
+      { Include a partly shown bottom line, like Scintilla's scroll width tracking,
+        see EditView::PaintText in EditView.cxx }
+      const LastDisplayLine = Min(FirstDisplayLine + (ViewHeight-1) div LineHeight, DisplayLineCount-1);
+      for var DisplayLine := FirstDisplayLine to LastDisplayLine do begin
+        const Line = GetDocLineFromVisibleLine(DisplayLine);
+        NewScrollWidth := Max(NewScrollWidth, GetXInLine(GetLineEndPosition(Line)));
+      end;
+
+      var WidthToFit := NewScrollWidth;
+      if (XOffset <> 0) and (Call(SCI_GETLINEVISIBLE, CaretLine, 0) <> 0) then
+        WidthToFit := Max(WidthToFit, GetXInLine(CaretPosition) + GetVirtualSpaceWidth);
+
+      { If all lines fit vertically, the vertical scrollbar only shows because the
+        horizontal one does. Hide it if all lines then fit horizontally too. }
+      if AllLinesFitVertically and (GetWindowLong(Handle, GWL_STYLE) and WS_VSCROLL <> 0) then begin
+        var NewTextAreaWidth := GetTextAreaWidth;
+        if not VerticalScrollBarWidthReserved then
+          Inc(NewTextAreaWidth, GetSystemMetrics(SM_CXVSCROLL));
+        if WidthToFit < NewTextAreaWidth then
+          VerticalScrollBar := False;
+      end;
+
+      if XOffset <> 0 then begin
+        if AllLinesFitVertically and (WidthToFit < GetTextAreaWidth) then
+          XOffset := 0
+        else
+          NewScrollWidth := Max(NewScrollWidth, XOffset + GetTextAreaWidth);
+      end;
+    end;
+
+    ScrollWidth := NewScrollWidth;
+  finally
+    VerticalScrollBar := True; { Shows it only if it's still needed }
+  end;
+end;
+
+procedure TIDEScintEdit.Resize;
+{ Also runs when a scrollbar shows or hides, and while the window is being
+  created, before Call works. Showing is still False then. }
+begin
+  inherited;
+
+  const Size = TSize.Create(Width, Height);
+  if FLastSize <> Size then begin
+    FLastSize := Size;
+    if Showing and not WordWrap then begin
+      { Hide the horizontal scrollbar if no line is too wide anymore. Resets only if
+        all lines fit vertically, because otherwise a line out of view can still be
+        too wide. }
+      ResetScrollWidth(True);
+    end;
+  end;
+
+  const HasHorizontalScrollBar = IsHorizontalScrollBarShown;
+  if FHadHorizontalScrollBar <> HasHorizontalScrollBar then begin
+    FHadHorizontalScrollBar := HasHorizontalScrollBar;
+    if Showing and HasHorizontalScrollBar and
+       not IsPositionInViewVertically(CaretPosition) and
+       IsPositionInViewVertically(CaretPosition, GetSystemMetrics(SM_CYHSCROLL)) then begin
+      { The horizontal scrollbar appears over the caret's line: scroll that line into view }
+      TopLine := GetVisibleLineFromDocLine(CaretLine) - Max(LinesInWindow, 1) + 1;
+    end;
+  end;
 end;
 
 procedure TIDEScintEdit.SetKeyMappingType(

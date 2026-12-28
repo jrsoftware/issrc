@@ -10,8 +10,8 @@
 ;
 ; Originally translated by Anastasis Chatzioglou, baldycom@hotmail.com
 ; Updated by XhmikosR [XhmikosR, my_nickname at yahoo dot com]
-; Updated to version 6.4.0+ by Vasileios Karamichail, v.karamichail@outlook.com
-;
+; Updated to version 6.5.0+ by Vasileios Karamichail, v.karamichail@outlook.com
+; Updated by Dr. Panagiotis E. Papazoglou, panos78@gmail.com
 
 [LangOptions]
 ; The following three entries are very important. Be sure to read and 
@@ -43,15 +43,15 @@ ErrorTitle=Σφάλμα
 
 ; *** SetupLdr messages
 SetupLdrStartupMessage=Θα εκτελεστεί η εγκατάσταση του %1. Θέλετε να συνεχίσετε;
-LdrCannotCreateTemp=Σφάλμα στη δημιουργία προσωρινού αρχείου. Η εγκατάσταση τερματίστηκε
+LdrCannotCreateTemp=Αδύνατη η δημιουργία προσωρινού αρχείου. Η εγκατάσταση τερματίστηκε
 LdrCannotExecTemp=Αδύνατη η εκτέλεση αρχείου στον φάκελο προσωρινών αρχείων. Η εγκατάσταση τερματίστηκε
 HelpTextNote=
 
 ; *** Startup error messages
 LastErrorMessage=%1.%n%nΣφάλμα %2: %3
 SetupFileMissing=Το αρχείο %1 λείπει από τον κατάλογο εγκατάστασης. Διορθώστε το πρόβλημα ή αποκτήστε ένα νέο αντίγραφο του προγράμματος.
-SetupFileCorrupt=Το αρχείο εγκατάστασης είναι κατεστραμμένο. Παρακαλώ προμηθευτείτε ένα νέο αντίγραφο του προγράμματος.
-SetupFileCorruptOrWrongVer=Το αρχείο εγκατάστασης είναι κατεστραμμένο ή δεν είναι συμβατό με αυτήν την έκδοση του προγράμματος εγκατάστασης. Διορθώστε το πρόβλημα ή αποκτήστε ένα νέο αντίγραφο του προγράμματος.
+SetupFileCorrupt=Το αρχείο εγκατάστασης είναι κατεστραμμένο. Προμηθευτείτε ένα νέο αντίγραφο του προγράμματος.
+SetupFileCorruptOrWrongVer=Τα αρχεία εγκατάστασης είναι κατεστραμμένα ή δεν είναι συμβατά με αυτήν την έκδοση του προγράμματος εγκατάστασης. Διορθώστε το πρόβλημα ή αποκτήστε ένα νέο αντίγραφο του προγράμματος.
 InvalidParameter=Μία μη έγκυρη παράμετρος χρησιμοποιήθηκε στη γραμμή εντολών:%n%n%1
 SetupAlreadyRunning=Η εγκατάσταση τρέχει ήδη.
 WindowsVersionNotSupported=Αυτό το πρόγραμμα δεν υποστηρίζει την έκδοση των Windows που εκτελεί ο υπολογιστής σας.
@@ -62,16 +62,16 @@ OnlyOnTheseArchitectures=Αυτό το πρόγραμμα μπορεί να εγ
 WinVersionTooLowError=Αυτό το πρόγραμμα απαιτεί %1 έκδοση %2 ή μεταγενέστερη.
 WinVersionTooHighError=Αυτό το πρόγραμμα δεν μπορεί να εγκατασταθεί σε %1 έκδοση %2 ή μεταγενέστερη.
 AdminPrivilegesRequired=Πρέπει να είστε συνδεδεμένοι ως διαχειριστής κατά την εγκατάσταση αυτού του προγράμματος.
-PowerUserPrivilegesRequired=Πρέπει να είστε συνδεδεμένοι ως διαχειριστής ή ως μέλος της ομάδας Power User κατά την εγκατάσταση αυτού του προγράμματος.
-SetupAppRunningError=Ο Οδηγός Εγκατάστασης εντόπισε ότι η εφαρμογή %1 εκτελείται ήδη.%n%nΠαρακαλώ κλείστε την εφαρμογή τώρα και πατήστε ΟΚ για να συνεχίσετε, ή Άκυρο για έξοδο.
-UninstallAppRunningError=Ο Οδηγός Απεγκατάστασης εντόπισε ότι η εφαρμογή %1 εκτελείται ήδη.%n%nΠαρακαλώ κλείστε την εφαρμογή τώρα και πατήστε ΟΚ για να συνεχίσετε, ή Άκυρο για έξοδο.
+PowerUserPrivilegesRequired=Πρέπει να είστε συνδεδεμένοι ως διαχειριστής ή ως μέλος της ομάδας Power Users κατά την εγκατάσταση αυτού του προγράμματος.
+SetupAppRunningError=Ο Οδηγός Εγκατάστασης εντόπισε ότι η εφαρμογή %1 εκτελείται ήδη.%n%nΚλείστε την εφαρμογή τώρα και πατήστε OK για να συνεχίσετε, ή Άκυρο για έξοδο.
+UninstallAppRunningError=Ο Οδηγός Απεγκατάστασης εντόπισε ότι η εφαρμογή %1 εκτελείται ήδη.%n%nΚλείστε την εφαρμογή τώρα και πατήστε OK για να συνεχίσετε, ή Άκυρο για έξοδο.
 
 ; *** Startup questions
 PrivilegesRequiredOverrideTitle=Επιλέξτε Τρόπο Εγκατάστασης
 PrivilegesRequiredOverrideInstruction=Επιλέξτε τον τρόπο εγκατάστασης
 PrivilegesRequiredOverrideText1=Το %1 μπορεί να εγκατασταθεί για όλους τους χρήστες (απαιτεί δικαιώματα διαχειριστή) ή μόνο για εσάς.
 PrivilegesRequiredOverrideText2=Το %1 μπορεί να εγκατασταθεί μόνο για εσάς ή για όλους τους χρήστες (απαιτεί δικαιώματα διαχειριστή).
-PrivilegesRequiredOverrideAllUsers=Εγκατάσταση για &όλους τους χρήστες
+PrivilegesRequiredOverrideAllUsers=Εγκατάσταση για όλ&ους τους χρήστες
 PrivilegesRequiredOverrideAllUsersRecommended=Εγκατάσταση για όλ&ους τους χρήστες (συνιστάται)
 PrivilegesRequiredOverrideCurrentUser=Εγκατάσταση μόνο για &εμένα
 PrivilegesRequiredOverrideCurrentUserRecommended=Εγκατάσταση μόνο για &εμένα (συνιστάται)
@@ -81,8 +81,8 @@ ErrorCreatingDir=Η εγκατάσταση δεν μπόρεσε να δημιο
 ErrorTooManyFilesInDir=Δεν είναι δυνατή η δημιουργία ενός αρχείου στον φάκελο "%1" επειδή περιέχει πολλά αρχεία
 
 ; *** Setup common messages
-ExitSetupTitle=Τέλος Εγκατάστασης
-ExitSetupMessage=Η εγκατάσταση δεν έχει ολοκληρωθεί. Αν την τερματίσετε τώρα, το πρόγραμμα δεν θα εγκατασταθεί.%n%nΜπορείτε να εκτελέσετε ξανά την εγκατάσταση αργότερα.%n%nΈξοδος;
+ExitSetupTitle=Τερματισμός Εγκατάστασης
+ExitSetupMessage=Η εγκατάσταση δεν έχει ολοκληρωθεί. Αν την τερματίσετε τώρα, το πρόγραμμα δεν θα εγκατασταθεί.%n%nΜπορείτε να εκτελέσετε ξανά την εγκατάσταση αργότερα.%n%nΤερματισμός Εγκατάστασης;
 AboutSetupMenuItem=&Σχετικά με την Εγκατάσταση...
 AboutSetupTitle=Σχετικά με την Εγκατάσταση
 AboutSetupMessage=%1 έκδοση %2%n%3%n%n%1 αρχική σελίδα:%n%4
@@ -93,10 +93,10 @@ TranslatorNote=
 ButtonBack=< &Πίσω
 ButtonNext=&Επόμενο >
 ButtonInstall=&Εγκατάσταση
-ButtonOK=ΟΚ
-ButtonCancel=&Ακυρο
+ButtonOK=OK
+ButtonCancel=Άκυρο
 ButtonYes=Ν&αι
-ButtonYesToAll=Ναι σε &Ολα
+ButtonYesToAll=Ναι σε Ό&λα
 ButtonNo=Ό&χι
 ButtonNoToAll=Όχι &σε όλα
 ButtonFinish=&Τέλος
@@ -112,39 +112,39 @@ SelectLanguageLabel=Επιλέξτε τη γλώσσα που θέλετε να 
 ClickNext=Πατήστε Επόμενο για να συνεχίσετε ή Άκυρο για να τερματίσετε την εγκατάσταση.
 BeveledLabel=
 BrowseDialogTitle=Αναζήτηση Φακέλου
-BrowseDialogLabel=Επιλέξτε ένα φάκελο από την ακόλουθη λίστα και πατήστε ΟΚ.
+BrowseDialogLabel=Επιλέξτε ένα φάκελο από την ακόλουθη λίστα και πατήστε OK.
 NewFolderName=Νέος φάκελος
 
 ; *** "Welcome" wizard page
-WelcomeLabel1=Καλως ορίσατε στον Οδηγό Εγκατάστασης του [name]
+WelcomeLabel1=Καλώς ορίσατε στον Οδηγό Εγκατάστασης του [name]
 WelcomeLabel2=Θα γίνει εγκατάσταση του [name/ver] στον υπολογιστή σας.%n%nΣυνιστάται να κλείσετε όλες τις άλλες εφαρμογές πριν συνεχίσετε.
 
 ; *** "Password" wizard page
 WizardPassword=Κωδικός Πρόσβασης
 PasswordLabel1=Αυτή η εγκατάσταση προστατεύεται με κωδικό πρόσβασης.
-PasswordLabel3=Παρακαλώ εισάγετε τον κωδικό και πατήστε Επόμενο.
+PasswordLabel3=Εισάγετε τον κωδικό και πατήστε Επόμενο. Οι κωδικοί έχουν διάκριση πεζών/κεφαλαίων.
 PasswordEditLabel=&Κωδικός:
-IncorrectPassword=Ο κωδικός που έχετε εισάγει είναι λανθασμένος. Παρακαλώ, προσπαθήστε ξανά.
+IncorrectPassword=Ο κωδικός που έχετε εισάγει είναι λανθασμένος. Προσπαθήστε ξανά.
 
 ; *** "License Agreement" wizard page
 WizardLicense=Άδεια Χρήσης
-LicenseLabel=Παρακαλώ διαβάστε προσεκτικά τις ακόλουθες πληροφορίες πριν συνεχίσετε.
-LicenseLabel3=Παρακαλώ διαβάστε την ακόλουθη Άδεια Χρήσης. Θα πρέπει να αποδεχτείτε τους όρους της πριν συνεχίσετε την εγκατάσταση.
+LicenseLabel=Διαβάστε προσεκτικά τις ακόλουθες πληροφορίες πριν συνεχίσετε.
+LicenseLabel3=Διαβάστε την ακόλουθη Άδεια Χρήσης. Θα πρέπει να αποδεχτείτε τους όρους της πριν συνεχίσετε την εγκατάσταση.
 LicenseAccepted=&Δέχομαι τους όρους της Άδειας Χρήσης
 LicenseNotAccepted=Δεν &αποδέχομαι τους όρους της Άδειας Χρήσης
 
 ; *** "Information" wizard pages
 WizardInfoBefore=Πληροφορίες
-InfoBeforeLabel=Παρακαλώ διαβάστε προσεκτικά τις ακόλουθες πληροφορίες πριν συνεχίσετε.
+InfoBeforeLabel=Διαβάστε προσεκτικά τις ακόλουθες πληροφορίες πριν συνεχίσετε.
 InfoBeforeClickLabel=Όταν είστε έτοιμοι να συνεχίσετε με τον Οδηγό Εγκατάστασης, πατήστε Επόμενο.
 WizardInfoAfter=Πληροφορίες
-InfoAfterLabel=Παρακαλώ διαβάστε προσεκτικά τις ακόλουθες πληροφορίες πριν συνεχίσετε.
+InfoAfterLabel=Διαβάστε προσεκτικά τις ακόλουθες πληροφορίες πριν συνεχίσετε.
 InfoAfterClickLabel=Όταν είστε έτοιμοι να συνεχίσετε με τον Οδηγό Εγκατάστασης, πατήστε Επόμενο.
 
 ; *** "User Information" wizard page
 WizardUserInfo=Πληροφορίες Χρήστη
-UserInfoDesc=Παρακαλώ εισάγετε τα στοιχεία σας.
-UserInfoName=&Ονομα Χρήστη:
+UserInfoDesc=Εισάγετε τα στοιχεία σας.
+UserInfoName=Όνομα &Χρήστη:
 UserInfoOrg=&Εταιρεία:
 UserInfoSerial=&Σειριακός Αριθμός:
 UserInfoNameRequired=Πρέπει να εισάγετε ένα όνομα.
@@ -159,7 +159,7 @@ DiskSpaceMBLabel=Απαιτούνται τουλάχιστον [mb] MB ελεύ�
 CannotInstallToNetworkDrive=Η εγκατάσταση δεν μπορεί να γίνει σε δίσκο δικτύου.
 CannotInstallToUNCPath=Η εγκατάσταση δεν μπορεί να γίνει σε διαδρομή UNC.
 InvalidPath=Πρέπει να δώσετε την πλήρη διαδρομή με το γράμμα δίσκου, για παράδειγμα:%n%nC:\App%n%nή μια διαδρομή UNC της μορφής:%n%n\\server\share
-InvalidDrive=Ο τοπικός δίσκος ή ο δίσκος δικτύου που έχετε επιλέξει δεν υπάρχει ή δεν είναι προσβάσιμος. Παρακαλώ, επιλέξτε άλλον.
+InvalidDrive=Ο τοπικός δίσκος ή ο δίσκος δικτύου που έχετε επιλέξει δεν υπάρχει ή δεν είναι προσβάσιμος. Επιλέξτε άλλον.
 DiskSpaceWarningTitle=Ανεπαρκής Χώρος στο Δίσκο
 DiskSpaceWarning=Η εγκατάσταση χρειάζεται τουλάχιστον %1 KB ελεύθερο χώρο στο δίσκο αλλά ο επιλεγμένος δίσκος διαθέτει μόνον %2 KB.%n%nΘέλετε να συνεχίσετε παρόλα αυτά;
 DirNameTooLong=Το όνομα ή η διαδρομή του φακέλου είναι πολύ μεγάλη.
@@ -171,14 +171,14 @@ DirDoesntExistTitle=Ο Φάκελος Δεν Υπάρχει
 DirDoesntExist=Ο φάκελος:%n%n%1%n%nδεν υπάρχει. Θέλετε να δημιουργηθεί;
 
 ; *** "Select Components" wizard page
-WizardSelectComponents=Επιλογή Λειτουργιών Μονάδων
+WizardSelectComponents=Επιλογή Στοιχείων
 SelectComponentsDesc=Ποια στοιχεία θέλετε να εγκατασταθούν;
 SelectComponentsLabel2=Επιλέξτε τα στοιχεία που θέλετε να εγκαταστήσετε, αποεπιλέξτε τα στοιχεία που δεν θέλετε να εγκαταστήσετε. Πατήστε Επόμενο όταν είστε έτοιμοι να συνεχίσετε.
 FullInstallation=Πλήρης εγκατάσταση
 ; if possible don't translate 'Compact' as 'Minimal' (I mean 'Minimal' in your language)
-CompactInstallation=Τυπική εγκατάσταση
+CompactInstallation=Συμπαγής εγκατάσταση
 CustomInstallation=Προσαρμοσμένη εγκατάσταση
-NoUninstallWarningTitle=Οι Λειτουργικές Μονάδες Υπάρχουν
+NoUninstallWarningTitle=Τα Στοιχεία Υπάρχουν
 NoUninstallWarning=Ο Οδηγός Εγκατάστασης εντόπισε ότι τα ακόλουθα στοιχεία είναι ήδη εγκατεστημένα στον υπολογιστή σας:%n%n%1%n%nΑποεπιλέγοντας αυτά τα στοιχεία δεν θα απεγκατασταθούν.%n%nΘέλετε να συνεχίσετε παρόλα αυτά;
 ComponentSize1=%1 KB
 ComponentSize2=%1 MB
@@ -209,7 +209,7 @@ ReadyLabel2b=Πατήστε Εγκατάσταση για να συνεχίσε�
 ReadyMemoUserInfo=Πληροφορίες Χρήστη:
 ReadyMemoDir=Φάκελος προορισμού:
 ReadyMemoType=Είδος εγκατάστασης:
-ReadyMemoComponents=Επιλεγμένες λειτουργικές μονάδες:
+ReadyMemoComponents=Επιλεγμένα στοιχεία:
 ReadyMemoGroup=Φάκελος στο μενού Έναρξη:
 ReadyMemoTasks=Επιπλέον ενέργειες:
 
@@ -239,7 +239,7 @@ ArchiveUnsupportedFormat=Η μορφή του συμπιεσμένου αρχε�
 WizardPreparing=Προετοιμασία Εγκατάστασης
 PreparingDesc=Ο Οδηγός Εγκατάστασης προετοιμάζεται για την εγκατάσταση του [name] στον υπολογιστή σας.
 PreviousInstallNotCompleted=Η εγκατάσταση/αφαίρεση ενός προηγούμενου προγράμματος δεν ολοκληρώθηκε. Θα χρειαστεί να κάνετε επανεκκίνηση του υπολογιστή σας για να ολοκληρωθεί.%n%nΜετά την επανεκκίνηση του υπολογιστή σας, εκτελέστε ξανά τον Οδηγό Εγκατάστασης για να ολοκληρώσετε την εγκατάσταση/αφαίρεση του [name].
-CannotContinue=Η εγκατάσταση δεν μπορεί να συνεχιστεί. Παρακαλώ πατήστε Άκυρο για τερματισμό.
+CannotContinue=Η εγκατάσταση δεν μπορεί να συνεχιστεί. Πατήστε Άκυρο για τερματισμό.
 ApplicationsFound=Οι ακόλουθες εφαρμογές χρησιμοποιούν αρχεία που πρέπει να ενημερωθούν από τον Οδηγό Εγκατάστασης. Συνιστάται να επιτρέψετε στον Οδηγό Εγκατάστασης να κλείσει αυτόματα αυτές τις εφαρμογές.
 ApplicationsFound2=Οι ακόλουθες εφαρμογές χρησιμοποιούν αρχεία που πρέπει να ενημερωθούν από τον Οδηγό Εγκατάστασης. Συνιστάται να επιτρέψετε στον Οδηγό Εγκατάστασης να κλείσει αυτόματα αυτές τις εφαρμογές. Μετά την ολοκλήρωση της εγκατάστασης, ο Οδηγός Εγκατάστασης θα επιχειρήσει να κάνει επανεκκίνηση των εφαρμογών.
 CloseApplications=&Αυτόματο κλείσιμο των εφαρμογών
@@ -249,7 +249,7 @@ PrepareToInstallNeedsRestart=Ο Οδηγός Εγκατάστασης πρέπε
 
 ; *** "Installing" wizard page
 WizardInstalling=Εγκατάσταση
-InstallingLabel=Παρακαλώ περιμένετε καθώς γίνεται η εγκατάσταση του [name] στον υπολογιστή σας.
+InstallingLabel=Περιμένετε καθώς γίνεται η εγκατάσταση του [name] στον υπολογιστή σας.
 
 ; *** "Setup Completed" wizard page
 FinishedHeadingLabel=Ολοκλήρωση του Οδηγού Εγκατάστασης του [name]
@@ -260,7 +260,7 @@ FinishedRestartLabel=Για να ολοκληρώσετε την εγκατάσ�
 FinishedRestartMessage=Για να ολοκληρώσετε την εγκατάσταση του [name], ο Οδηγός Εγκατάστασης πρέπει να κάνει επανεκκίνηση του υπολογιστή σας.%n%nΘα θέλατε να κάνετε επανεκκίνηση τώρα;
 ShowReadmeCheck=Ναι, θα ήθελα να δω το αρχείο README
 YesRadio=&Ναι, να γίνει επανεκκίνηση τώρα
-NoRadio=&Οχι, θα κάνω επανεκκίνηση αργότερα
+NoRadio=Ό&χι, θα κάνω επανεκκίνηση αργότερα
 ; used for example as 'Run MyProg.exe'
 RunEntryExec=Εκτέλεση του %1
 ; used for example as 'View Readme.txt'
@@ -268,17 +268,17 @@ RunEntryShellExec=Προβολή του %1
 
 ; *** "Setup Needs the Next Disk" stuff
 ChangeDiskTitle=Ο Οδηγός Εγκατάστασης χρειάζεται τον επόμενο δίσκο
-SelectDiskLabel2=Παρακαλώ, εισάγετε τον δίσκο %1 και πατήστε ΟΚ.%n%nΕάν τα αρχεία αυτού του δίσκου βρίσκονται σε φάκελο διαφορετικό από αυτόν που εμφανίζεται παρακάτω, πληκτρολογήστε τη σωστή διαδρομή ή πατήστε Αναζήτηση.
+SelectDiskLabel2=Εισάγετε τον δίσκο %1 και πατήστε OK.%n%nΕάν τα αρχεία αυτού του δίσκου βρίσκονται σε φάκελο διαφορετικό από αυτόν που εμφανίζεται παρακάτω, πληκτρολογήστε τη σωστή διαδρομή ή πατήστε Αναζήτηση.
 PathLabel=&Διαδρομή:
-FileNotInDir2=Το αρχείο "%1" δε βρέθηκε στο "%2". Παρακαλώ εισάγετε το σωστό δίσκο ή επιλέξτε κάποιον άλλο φάκελο.
-SelectDirectoryLabel=Παρακαλώ καθορίσετε την τοποθεσία του επόμενου δίσκου.
+FileNotInDir2=Το αρχείο "%1" δε βρέθηκε στο "%2". Εισάγετε το σωστό δίσκο ή επιλέξτε κάποιον άλλο φάκελο.
+SelectDirectoryLabel=Καθορίστε την τοποθεσία του επόμενου δίσκου.
 
 ; *** Installation phase messages
-SetupAborted=Η εγκατάσταση δεν ολοκληρώθηκε.%n%nΠαρακαλώ, διορθώστε το πρόβλημα και εκτελέστε ξανά τον Οδηγό Εγκατάστασης.
+SetupAborted=Η εγκατάσταση δεν ολοκληρώθηκε.%n%nΔιορθώστε το πρόβλημα και εκτελέστε ξανά τον Οδηγό Εγκατάστασης.
 AbortRetryIgnoreSelectAction=Επιλέξτε ενέργεια
 AbortRetryIgnoreRetry=&Δοκιμή
 AbortRetryIgnoreIgnore=&Αγνόηση και συνέχεια
-AbortRetryIgnoreCancel=Ακυρώση εγκατάστασης
+AbortRetryIgnoreCancel=Ακύρωση εγκατάστασης
 RetryCancelSelectAction=Επιλέξτε ενέργεια
 RetryCancelRetry=&Δοκιμή ξανά
 RetryCancelCancel=Ακύρωση
@@ -340,14 +340,14 @@ ExistingFileNewerOverwriteExisting=&Αντικατάσταση υπάρχοντ�
 ExistingFileNewerKeepExisting=&Διατήρηση υπάρχοντος αρχείου (συνιστάται)
 ExistingFileNewerOverwriteOrKeepAll=&Να γίνει το ίδιο για τις επόμενες διενέξεις
 ErrorChangingAttr=Παρουσιάστηκε σφάλμα κατά την προσπάθεια αλλαγής των χαρακτηριστικών του υπάρχοντος αρχείου:
-ErrorCreatingTemp=Παρουσιάστηκε σφάλμα κατά την προσπάθεια δημιουργίας ενός αρχείου στον φακέλο προορισμού:
+ErrorCreatingTemp=Παρουσιάστηκε σφάλμα κατά την προσπάθεια δημιουργίας ενός αρχείου στον φάκελο προορισμού:
 ErrorReadingSource=Παρουσιάστηκε σφάλμα κατά την προσπάθεια ανάγνωσης του αρχείου προέλευσης:
 ErrorCopying=Παρουσιάστηκε σφάλμα κατά την προσπάθεια αντιγραφής ενός αρχείου:
 ErrorDownloading=Παρουσιάστηκε σφάλμα κατά την προσπάθεια λήψης ενός αρχείου:
 ErrorExtracting=Παρουσιάστηκε σφάλμα κατά την προσπάθεια αποσυμπίεσης ενός αρχείου:
 ErrorReplacingExistingFile=Παρουσιάστηκε σφάλμα κατά την προσπάθεια αντικατάστασης του υπάρχοντος αρχείου:
 ErrorRestartReplace=Η ΕπανεκκίνησηΑντικατάσταση απέτυχε:
-ErrorRenamingTemp=Παρουσιάστηκε σφάλμα κατά την προσπάθεια μετονομασίας ενός αρχείου στον φακέλο προορισμού:
+ErrorRenamingTemp=Παρουσιάστηκε σφάλμα κατά την προσπάθεια μετονομασίας ενός αρχείου στον φάκελο προορισμού:
 ErrorRegisterServer=Δεν είναι δυνατή η καταχώριση του DLL/OCX: %1
 ErrorRegSvr32Failed=Το RegSvr32 απέτυχε με κωδικό εξόδου %1
 ErrorRegisterTypeLib=Δεν είναι δυνατή η καταχώριση της βιβλιοθήκης τύπων: %1
@@ -359,12 +359,12 @@ UninstallDisplayNameMark=%1 (%2)
 UninstallDisplayNameMarks=%1 (%2, %3)
 UninstallDisplayNameMark32Bit=32-bit
 UninstallDisplayNameMark64Bit=64-bit
-UninstallDisplayNameMarkAllUsers=Ολοι οι χρήστες
+UninstallDisplayNameMarkAllUsers=Όλοι οι χρήστες
 UninstallDisplayNameMarkCurrentUser=Τρέχων χρήστης
 
 ; *** Post-installation errors
 ErrorOpeningReadme=Παρουσιάστηκε σφάλμα κατά την προσπάθεια ανοίγματος του αρχείου README.
-ErrorRestartingComputer=Ο Οδηγός Εγκατάστασης δεν μπόρεσε να κάνει επανεκκίνηση του υπολογιστή. Παρακαλώ επανεκκινήσετε τον υπολογιστή μόνοι σας.
+ErrorRestartingComputer=Ο Οδηγός Εγκατάστασης δεν μπόρεσε να κάνει επανεκκίνηση του υπολογιστή. Επανεκκινήστε τον υπολογιστή μόνοι σας.
 
 ; *** Uninstaller messages
 UninstallNotFound=Το αρχείο "%1" δεν υπάρχει. Δεν είναι δυνατή η απεγκατάσταση.
@@ -374,7 +374,7 @@ UninstallUnknownEntry=Μια άγνωστη καταχώρηση (%1) εντοπ
 ConfirmUninstall=Είστε βέβαιοι ότι θέλετε να καταργήσετε εντελώς το %1 και όλα τα στοιχεία του;
 UninstallOnlyOnWin64=Αυτή η εγκατάσταση μπορεί να απεγκατασταθεί μόνο σε Windows 64-bit.
 OnlyAdminCanUninstall=Αυτή η εγκατάσταση μπορεί να απεγκατασταθεί μόνο από χρήστη με δικαιώματα διαχειριστή.
-UninstallStatusLabel=Παρακαλώ περιμένετε μέχρι να καταργηθεί το %1 από τον υπολογιστή σας.
+UninstallStatusLabel=Περιμένετε μέχρι να καταργηθεί το %1 από τον υπολογιστή σας.
 UninstalledAll=Το %1 αφαιρέθηκε με επιτυχία από τον υπολογιστή σας.
 UninstalledMost=Το %1 αφαιρέθηκε με επιτυχία.%n%nΟρισμένα στοιχεία δεν ήταν δυνατό να καταργηθούν. Αυτά μπορούν να αφαιρεθούν από εσάς.
 UninstalledAndNeedsRestart=Για να ολοκληρώσετε την απεγκατάσταση του %1, ο υπολογιστής σας πρέπει να επανεκκινηθεί.%n%nΘα θέλατε να κάνετε επανεκκίνηση τώρα;

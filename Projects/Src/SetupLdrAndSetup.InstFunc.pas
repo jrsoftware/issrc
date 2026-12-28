@@ -37,7 +37,7 @@ procedure SplitNewParamStr(const Index: Integer; var AName, AValue: String);
 { The following are not called by other SetupLdr units: they are only called by the
   code below and by other Setup units - so the implementations exist below but they
   are not included here in the interface, for clarity }
-function UIntToBase36Str(AValue: UInt32; const ADigits: Integer): String;
+function GenerateRandomBase36Str(const ALength: Integer): String;
 function GenerateUniqueName(Path: String; const Extension: String): String;
 {$ENDIF}
 
@@ -65,9 +65,18 @@ begin
   end;
 end;
 
-function GenerateUniqueName(Path: String; const Extension: String): String;
+function GenerateRandomBase36Str(const ALength: Integer): String;
+{ ALength is expected to be multiple of 5 }
 const
   FiveDigitsRange = 36 * 36 * 36 * 36 * 36;
+begin
+  Result := '';
+  while Length(Result) < ALength do
+    Result := Result +
+      UIntToBase36Str(TStrongRandom.GenerateUInt32Range(FiveDigitsRange), 5);
+end;
+
+function GenerateUniqueName(Path: String; const Extension: String): String;
 begin
   Path := AddBackslash(Path);
   var Filename: String;
@@ -82,10 +91,7 @@ begin
       raise Exception.Create(FmtSetupMessage1(msgErrorTooManyFilesInDir,
         RemoveBackslashUnlessRoot(Path)));
 
-    Filename := Path + 'is-' +
-      UIntToBase36Str(TStrongRandom.GenerateUInt32Range(FiveDigitsRange), 5) +
-      UIntToBase36Str(TStrongRandom.GenerateUInt32Range(FiveDigitsRange), 5) +
-      Extension;
+    Filename := Path + 'is-' + GenerateRandomBase36Str(10) + Extension;
   until not FileOrDirExists(Filename);
   Result := Filename;
 end;
