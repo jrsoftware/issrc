@@ -1075,10 +1075,10 @@ procedure TLZMACompressor.WaitForWorkerEvent;
 var
   H: array[0..4] of THandle;
 begin
-  { Wait until the worker needs our attention. Separate, manual-reset events
-    are used for progress/input/output because it allows us to see
-    specifically what the worker is waiting for, which eases debugging and
-    helps to avoid unnecessary wakeups.
+  { Wait until the worker needs our attention or it's time to report progress.
+    Separate, manual-reset events are used for input/output because it allows
+    us to see specifically what the worker is waiting for, which eases
+    debugging and helps to avoid unnecessary wakeups.
     Note that the order of the handles in the array is significant: when more
     than one object is signaled, WaitForMultipleObjects returns the index of
     the array's first signaled object. The "worker unexpectedly terminated"
@@ -1120,16 +1120,17 @@ begin
         [FShared.EncodeResult]);
     end;
     UpdateProgress;
-    { Note that the progress updates that come in every ~100 ms also serve to
-      keep the output buffer flushed well before it fills up. }
+    { Note that the progress updates that come in every 32 ms (see
+      StartProgressTimer) also serve to keep the output buffer flushed well
+      before it fills up. }
     FlushOutputBuffer(True);
     BytesWritten := RingBufferWrite(FShared.InputBuffer, P^, Integer(Count)); { Also see check above }
     if BytesWritten = 0 then begin
       { Input buffer full; unblock worker Read }
       SatisfyWorkerWaitOnInput;
-      { Wait until the worker wants more input, needs output to be flushed,
-        and/or has progress to report. All combinations are possible, so we
-        need to handle all three before waiting again. }
+      { Wait until the worker wants more input and/or needs output to be
+        flushed, and/or it's time to report progress. All combinations are
+        possible, so we need to handle all three before waiting again. }
       WaitForWorkerEvent;
     end
     else begin
@@ -1160,9 +1161,9 @@ begin
     SatisfyWorkerWaitOnInput;
     UpdateProgress;
     FlushOutputBuffer(True);
-    { Wait until the worker wants more input, needs output to be flushed,
-      and/or has progress to report. All combinations are possible, so we
-      need to handle all three before waiting again. }
+    { Wait until the worker wants more input and/or needs output to be
+      flushed, and/or it's time to report progress. All combinations are
+      possible, so we need to handle all three before waiting again. }
     WaitForWorkerEvent;
   end;
   { Flush any remaining output in optimally-sized blocks, then flush whatever
