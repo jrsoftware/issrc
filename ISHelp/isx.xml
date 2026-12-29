@@ -360,7 +360,7 @@
 <keyword value="{code:...}" />
 <body>
 
-<p>The Pascal script can contain several functions which are called when Setup wants to know the value of a scripted <tt>{code:...}</tt> constant. The called function must have 1 <tt>String</tt> parameter named <tt>Param</tt>, and must return a <tt>String</tt> or a <tt>Boolean</tt> value depending on where the constant is used.</p>
+<p>The Pascal script can contain several functions which are called when Setup wants to know the value of a scripted <tt>{code:...}</tt> constant. The called function must have 1 <tt>String</tt> parameter named <tt>Param</tt>, and must return a <tt>String</tt> value.</p>
 
 <p>The syntax of a <tt>{code:...}</tt> constant is: <tt>{code:<i>FunctionName</i>|<i>Param</i>}</tt></p>
 
