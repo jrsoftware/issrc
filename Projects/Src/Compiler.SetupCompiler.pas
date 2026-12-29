@@ -6457,9 +6457,45 @@ begin
   ReadMessagesFromFiles(Filename, Integer(LanguageEntries.Count-1));
 end;
 
-procedure TSetupCompiler.EnumMessagesProc(const Line: PChar; const Ext: Integer);
+function ExpandNewlines(const S: String): String;
+{ Replaces '%n' with #13#10 }
 var
-  P, P2: PChar;
+  L, I: Integer;
+begin
+  Result := S;
+  L := Length(Result);
+  I := 1;
+  while I < L do begin
+    if Result[I] = '%' then begin
+      if Result[I+1] = 'n' then begin
+        Result[I] := #13;
+        Result[I+1] := #10;
+      end;
+      Inc(I);
+    end;
+    Inc(I);
+  end;
+end;
+
+procedure TSetupCompiler.EnumMessagesProc(const Line: PChar; const Ext: Integer);
+
+  function HasArguments(const S: String): Boolean;
+  { Returns True if S contains '%1' through '%9' }
+  begin
+    var I := 1;
+    while I < Length(S) do begin
+      if S[I] = '%' then begin
+        if CharInSet(S[I+1], ['1'..'9']) then
+          Exit(True);
+        Inc(I);
+      end;
+      Inc(I);
+    end;
+    Result := False;
+  end;
+
+var
+  P: PChar;
   ID, LangIndex: Integer;
   N, M: String;
 begin
@@ -6486,15 +6522,14 @@ begin
   end;
   Inc(P);
   M := P;
-  { Replace %n with actual CR/LF characters }
-  P2 := PChar(M);
-  while True do begin
-    P2 := StrPos(P2, '%n');
-    if P2 = nil then Break;
-    P2[0] := #13;
-    P2[1] := #10;
-    Inc(P2, 2);
-  end;
+  { Check the default message for arguments, since M might leave them out }
+  var DefaultMessage := M;
+  if LangIndex <> -2 then
+    DefaultMessage := DefaultLangData.Messages[TSetupMessageID(ID)];
+  if HasArguments(DefaultMessage) then
+    M := ExpandNewlines(M)
+  else
+    StringChange(M, '%n', #13#10); { Without arguments every %n is a line break }
   if LangIndex = -2 then begin
     { Special -2 value means store in DefaultLangData }
     DefaultLangData.Messages[TSetupMessageID(ID)] := M;
@@ -6511,27 +6546,6 @@ begin
 end;
 
 procedure TSetupCompiler.EnumCustomMessagesProc(const Line: PChar; const Ext: Integer);
-
-  function ExpandNewlines(const S: String): String;
-  { Replaces '%n' with #13#10 }
-  var
-    L, I: Integer;
-  begin
-    Result := S;
-    L := Length(Result);
-    I := 1;
-    while I < L do begin
-      if Result[I] = '%' then begin
-        if Result[I+1] = 'n' then begin
-          Result[I] := #13;
-          Result[I+1] := #10;
-        end;
-        Inc(I);
-      end;
-      Inc(I);
-    end;
-  end;
-
 var
   P: PChar;
   LangIndex: Integer;
