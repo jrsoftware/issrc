@@ -7944,29 +7944,34 @@ var
     const CheckTrust: Boolean; const CheckFileTrustOptions: TCheckFileTrustOptions;
     const OnCheckedTrust: TProc<Boolean>);
   begin
+    var F: TFileStream := nil;
     if CheckTrust then begin
       try
-        CheckFileTrust(SourceFile, CheckFileTrustOptions);
+        F := CheckFileTrust(SourceFile, CheckFileTrustOptions + [cftoKeepOpen]);
       except
         const Msg = Format(SCompilerCopyError3a, [SourceFile, DestFile,
           GetExceptMessage]);
         AbortCompileFmt(SCompilerCheckPrecompiledFileTrustError, [Msg]);
       end;
     end;
-    if Assigned(OnCheckedTrust) then
-      OnCheckedTrust(CheckTrust);
+    try
+      if Assigned(OnCheckedTrust) then
+        OnCheckedTrust(CheckTrust);
 
-    WithRetries(False, DestFile,
-      procedure
-      begin
-        if not CopyFile(PChar(SourceFile), PChar(DestFile), False) then begin
-          var ErrorCode := GetLastError;
-          const E = EFileError.CreateFmt(SCompilerCopyError3b, [SourceFile, DestFile,
-            ErrorCode, Win32ErrorString(ErrorCode)]);
-          E.ErrorCode := ErrorCode;
-          raise E;
-        end;
-      end);
+      WithRetries(False, DestFile,
+        procedure
+        begin
+          if not CopyFile(PChar(SourceFile), PChar(DestFile), False) then begin
+            var ErrorCode := GetLastError;
+            const E = EFileError.CreateFmt(SCompilerCopyError3b, [SourceFile, DestFile,
+              ErrorCode, Win32ErrorString(ErrorCode)]);
+            E.ErrorCode := ErrorCode;
+            raise E;
+          end;
+        end);
+    finally
+      F.Free;
+    end;
   end;
 
   function InternalCopySignatureFromFileWithRetries(const Filename: String;
