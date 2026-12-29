@@ -948,6 +948,7 @@ type
     OutLines: TScriptFileLines;
     AnsiConvertCodePage: Word;
     CurInLine: String;
+    AbortRequested: Boolean;
     ErrorSet: Boolean;
     ErrorMsg, ErrorFilename: String;
     ErrorLine, ErrorColumn: Integer;
@@ -1011,8 +1012,11 @@ begin
     end;
   except
     Lines.Free;
-    PreErrorProc(CompilerData, PChar(Format(SCompilerErrorOpeningIncludeFile,
-      [Filename, GetExceptMessage])), ErrorFilename, ErrorLine, ErrorColumn);
+    if ExceptObject is EAbort then { AddStatus can abort }
+      Data.AbortRequested := True
+    else
+      PreErrorProc(CompilerData, PChar(Format(SCompilerErrorOpeningIncludeFile,
+        [Filename, GetExceptMessage])), ErrorFilename, ErrorLine, ErrorColumn);
     Result := -1;
     Exit;
   end;
@@ -1065,7 +1069,13 @@ var
   Data: PPreCompilerData;
 begin
   Data := CompilerData;
-  Data.Compiler.AddStatus(Format(SCompilerStatusPreprocessorStatus, [StatusMsg]), Warning);
+  try
+    Data.Compiler.AddStatus(Format(SCompilerStatusPreprocessorStatus, [StatusMsg]), Warning);
+  except
+    if ExceptObject is EAbort then { AddStatus can abort }
+      Data.AbortRequested := True;
+    raise;
+  end;
 end;
 
 procedure PreErrorProc(CompilerData: TPreprocCompilerData; ErrorMsg: PChar;
@@ -1239,6 +1249,8 @@ function TSetupCompiler.ReadScriptFile(const Filename: String;
         end;
       end;
 
+      if Data.AbortRequested then
+        Abort;
       if Data.ErrorSet then begin
         LineFilename := Data.ErrorFilename;
         LineNumber := Data.ErrorLine;
@@ -2485,6 +2497,8 @@ begin
       F.Free;
     end;
   except
+    if ExceptObject is EAbort then { AddStatus can abort }
+      raise;
     raise Exception.CreateFmt(SCompilerReadError, [Filename, GetExceptMessage]);
   end;
 end;
@@ -7168,7 +7182,7 @@ begin
       InternalSignCommand(Command, MinimumTimeBetweenDelay);
       Break;
     except on E: Exception do
-      if I < RetryCount then begin
+      if (I < RetryCount) and not (E is EAbort) then begin
         AddStatus(Format(SCompilerStatusWillRetrySigning, [E.Message, RetryCount-I]));
         Sleep(RetryDelay);
       end else
