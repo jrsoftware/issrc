@@ -1,13 +1,21 @@
 ; -- PowerShell.iss --
-; Demonstrates calling Powershell at compile time and at run time.
+; Demonstrates calling PowerShell at compile time and at run time.
 ; At compile time it first generates a random password and then it shows it and copies it to the clipboard.
 ; At run time it shows the serial number of the system.
 ; Also demonstrates the OnLog parameter for [Run] section entries.
+;
+; SECURITY: Setup normally runs elevated, and so does the PowerShell code it starts. If you use this technique:
+; -Use an absolute path to powershell.exe, and use -NoProfile to skip profile scripts, which the user can edit.
+; -Keep values the user can influence, such as {app}, out of the command text. PowerShell can run part of
+;  such a value as code. To pass a directory, use WorkingDir and [Environment]::CurrentDirectory, as shown
+;  in the [Run] section below.
+; -If the command doesn't need administrative privileges, use the runasoriginaluser flag or, in [Code],
+;  ExecAsOriginalUser. Neither supports logging the output.
 
 ; SEE THE DOCUMENTATION FOR DETAILS ON CREATING .ISS SCRIPT FILES!
 
 #define PowerShellExe "WindowsPowerShell\v1.0\powershell.exe"
-#define PowerShellCommandParam "-ExecutionPolicy Bypass -Command"
+#define PowerShellCommandParam "-NoProfile -ExecutionPolicy Bypass -Command"
 
 #define ExecPowerShell(str Command) \
   Local[0] = PowerShellCommandParam + " " + AddQuotes(Command), \
@@ -47,8 +55,8 @@ Source: "Readme.txt"; DestDir: "{app}"; Flags: isreadme
 Name: "{group}\My Program"; Filename: "{app}\MyProg.exe"
 
 [Run]
-Filename: "{sys}\{#PowerShellExe}"; Parameters: "{#PowerShellCommandParam} ""Get-ChildItem -Path '{sys}\d*' | ForEach-Object {{ $_.Name }"""; \
-  StatusMsg: "Listing System32\d* files..."; OnLog: RunOnLog; Flags: runhidden logoutput
+Filename: "{sys}\{#PowerShellExe}"; Parameters: "{#PowerShellCommandParam} ""Get-ChildItem -LiteralPath ([Environment]::CurrentDirectory) -Filter 'd*' | ForEach-Object {{ $_.Name }"""; \
+  WorkingDir: "{sys}"; StatusMsg: "Listing System32\d* files..."; OnLog: RunOnLog; Flags: runhidden logoutput
 
 [Code]
 procedure RunOnLog(const S: String; const Error, FirstLine: Boolean);
