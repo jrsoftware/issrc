@@ -792,9 +792,10 @@ begin
         LZMAInternalError(Format(SCompilerCheckPrecompiledFileTrustError, [GetExceptMessage]));
       end;
     end;
-    if Assigned(FOnCheckedTrust) then
-      FOnCheckedTrust(FCheckTrust);
     try
+      if Assigned(FOnCheckedTrust) then
+        FOnCheckedTrust(FCheckTrust);
+
       if not CreateProcess(PChar(FExeFilename),
          PChar(Format('islzma_exe %d 0x%x', [ISLZMA_EXE_VERSION, ProcessDataMapping])),
          nil, nil, True, CREATE_DEFAULT_ERROR_MODE or CREATE_SUSPENDED, nil,
