@@ -5047,13 +5047,17 @@ begin
         else if PublicY <> '' then
           AbortCompileFmt(SCompilerParamConflict, [ParamISSigKeysKeyFile, ParamISSigKeysPublicY]);
         var KeyText := ISSigLoadTextFromFile(KeyFile);
-        var PublicKey: TECDSAPublicKey;
-        const ParseResult = ISSigParsePublicKeyText(KeyText, PublicKey);
-        if ParseResult = ikrMalformed then
-          AbortCompile(SCompilerISSigKeysBadKeyFile)
-        else if ParseResult <> ikrSuccess then
-          AbortCompile(SCompilerISSigKeysUnknownKeyImportResult);
-        ISSigConvertPublicKeyToStrings(PublicKey, PublicX, PublicY);
+        try
+          var PublicKey: TECDSAPublicKey;
+          const ParseResult = ISSigParsePublicKeyText(KeyText, PublicKey);
+          if ParseResult = ikrMalformed then
+            AbortCompile(SCompilerISSigKeysBadKeyFile)
+          else if ParseResult <> ikrSuccess then
+            AbortCompile(SCompilerISSigKeysUnknownKeyImportResult);
+          ISSigConvertPublicKeyToStrings(PublicKey, PublicX, PublicY);
+        finally
+          ISSigWipeString(KeyText);
+        end;
       end else begin
         if PublicX = '' then
           AbortCompileParamError(SCompilerParamNotSpecified, ParamISSigKeysPublicX)
