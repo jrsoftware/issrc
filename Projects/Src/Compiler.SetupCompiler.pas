@@ -1773,7 +1773,8 @@ function TSetupCompiler.CheckConst(const S: String; const MinVersion: TSetupVers
     Param := Copy(Z, I+1, Maxint);
     SetLength(Z, I-1);
     ScriptFunc := Z;
-    if ConvertConstPercentStr(ScriptFunc) and ConvertConstPercentStr(Param) then begin
+    if (ScriptFunc <> '') and ConvertConstPercentStr(ScriptFunc) and
+       ConvertConstPercentStr(Param) then begin
       CheckConst(Param, MinVersion, AllowedConsts);
       CodeCompiler.AddExport(ScriptFunc, 'String @String', False, True, LineFileName, LineNumber);
       Result := True;
