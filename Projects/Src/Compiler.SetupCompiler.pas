@@ -6295,7 +6295,7 @@ begin
       { OnLog }
       if (Ext = 1) and (Values[paOnLog].Data <> '') then
         AbortCompileFmt(SCompilerUninstallRunCantUseParameter, [ParamRunOnLog]);
-      OnLog := Values[paOnLog].Data;
+      OnLog := Trim(Values[paOnLog].Data); { Setup uses this as a name, not an expression }
 
       { Common parameters }
       ProcessExpressionParameter(ParamCommonComponents, Values[paComponents].Data, EvalComponentIdentifier, True, Components);
