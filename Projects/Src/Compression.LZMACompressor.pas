@@ -717,14 +717,6 @@ end;
 procedure TLZMAWorkerProcess.SetProps(const LZMA2: Boolean;
   const EncProps: TLZMAEncoderProps);
 
-  function GetSystemDir: String;
-  var
-    Buf: array[0..MAX_PATH-1] of Char;
-  begin
-    GetSystemDirectory(Buf, SizeOf(Buf) div SizeOf(Buf[0]));
-    Result := Buf;
-  end;
-
   procedure DupeHandle(const SourceHandle: THandle; const DestProcess: THandle;
     var DestHandle: TLZMAHandle32; const DesiredAccess: DWORD); overload;
   begin
