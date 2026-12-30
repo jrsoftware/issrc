@@ -42,10 +42,7 @@ implementation
 {$ENDIF}
 
 uses
-  Windows;
-
-{ Avoid including Variants (via CommCtrl) in SetupLdr (SetupLdr uses XPTheme), saving 26 KB. }
-procedure InitCommonControls; external comctl32 name 'InitCommonControls';
+  CommCtrl;
 
 initialization
   InitCommonControls;
