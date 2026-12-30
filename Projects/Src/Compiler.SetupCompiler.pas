@@ -8342,14 +8342,6 @@ var
     end;
   end;
 
-  procedure UpdateTimeStamp(H: THandle);
-  var
-    FT: TFileTime;
-  begin
-    GetSystemTimeAsFileTime(FT);
-    SetFileTime(H, nil, nil, @FT);
-  end;
-
 const
   BadFilePathChars = '/*?"<>|';
   BadFileNameChars = BadFilePathChars + ':';
@@ -9268,11 +9260,6 @@ begin
               VersionInfoDescription, VersionInfoTextVersion,
               VersionInfoCopyright, VersionInfoProductName, VersionInfoProductTextVersion, VersionInfoOriginalFileName,
               True);
-
-            { For some reason, on Win95 the date/time of the EXE sometimes
-              doesn't get updated after it's been written to so it has to
-              manually set it. (I don't get it!!) }
-            UpdateTimeStamp(ExeFile.Handle);
           finally
             FreeAndNil(ExeFile);
           end;
