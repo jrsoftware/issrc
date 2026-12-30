@@ -120,7 +120,8 @@ var
 
   { These are just for ISIDE and should not be used by ISCmplr or Setup because
     they're already registered by TPSPascalCompiler.DefineStandardProcedures and
-    TPSExec.RegisterStandardProc and RegisterDll_Compiletime and RegisterDLLRuntimeEx }
+    TPSExec.RegisterStandardProc and RegisterDll_Compiletime and RegisterDLLRuntimeEx
+    and SIRegister_ComObj and RIRegister_ComObj }
   ROPSScriptFuncTable: TScriptTable =
   [
     'function StrToIntDef(S: String; Def: LongInt): LongInt;',
@@ -155,7 +156,12 @@ var
     'function VarType(const V: Variant): TVarType;',
     'function VarArrayGet(var S: Variant; I: Integer): Variant;',
     'procedure VarArraySet(C: Variant; I: Integer; var S: Variant);',
+    'function CreateOleObject(const ClassName: String): IDispatch;',
+    'function GetActiveOleObject(const ClassName: String): IDispatch;',
     'function IDispatchInvoke(Self: IDispatch; PropertySet: Boolean; const Name: String; Par: array of Variant): Variant;',
+    'function CreateComObject(const ClassID: TGUID): IUnknown;',
+    'function StringToGUID(const S: String): TGUID;',
+    'procedure OleCheck(Result: HResult);',
     'procedure UnloadDLL(S: String);',
     'function DLLGetLastError: LongInt;',
     'function Int(const E: Extended): Extended;',

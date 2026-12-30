@@ -82,6 +82,8 @@ THandleStream = class(TStream)
   property Handle: THandle; read;
 end;
 
+{ TFileStream Mode values: fmCreate, fmOpenRead, fmOpenWrite, fmOpenReadWrite, fmShareExclusive, fmShareDenyWrite, fmShareDenyRead, fmShareDenyNone }
+
 TFileStream = class(THandleStream)
   constructor Create(Filename: String; Mode: Word);
 end;
@@ -141,6 +143,8 @@ end;
 HDC = NativeUInt;
 
 TCopyMode = Longint;
+
+TRect = record Left, Top, Right, Bottom: Integer; end;
 
 TCanvas = class(TPersistent)
   procedure Arc(X1, Y1, X2, Y2, X3, Y3, X4, Y4: Integer);
@@ -293,6 +297,8 @@ TShiftState = set of TEShiftState;
 TKeyEvent = procedure(Sender: TObject; var Key: Word; Shift: TShiftState);
 
 TKeyPressEvent = procedure(Sender: TObject; var Key: Char);
+
+{ ModalResult values: mrNone, mrOk, mrCancel, mrAbort, mrRetry, mrIgnore, mrYes, mrNo, mrAll, mrNoToAll, mrYesToAll }
 
 TForm = class(TScrollingWinControl)
   constructor CreateNew(AOwner: TComponent; Dummy: Integer);
