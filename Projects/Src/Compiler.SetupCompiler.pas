@@ -7376,14 +7376,10 @@ procedure TSetupCompiler.Compile;
   end;
 
 var
-  SetupFile: TFile;
-  ExeFile: TFile;
   LicenseText, InfoBeforeText, InfoAfterText: AnsiString;
   WizardImages, WizardSmallImages, WizardBackImages: TWizardImages;
   WizardImagesDynamicDark, WizardSmallImagesDynamicDark, WizardBackImagesDynamicDark: TWizardImages;
   DecompressorDLL, SevenZipDLL: TMemoryStream;
-
-  SizeOfExe, SizeOfHeaders: Int64;
 
   function WriteSetup0(const F: TFile): Int64;
 
@@ -9163,17 +9159,19 @@ begin
       AddStatus(SCompilerStatusCreateSetupFiles);
       ExeFilename := OutputDir + OutputBaseFilename + '.exe';
       try
+        var ExeFile: TFile := nil;
+        var SizeOfExe, SizeOfHeaders: Int64;
         if SetupLdrArchitecture = slaNone then begin
           WithRetries(True, ExeFilename,
             procedure
             begin
-              SetupFile := TFile.Create(ExeFilename, fdCreateAlways, faWrite, fsNone);
+              ExeFile := TFile.Create(ExeFilename, fdCreateAlways, faWrite, fsNone);
             end);
           try
-            SetupFile.WriteBuffer(SetupMemoryFile.Memory^, SetupMemoryFile.CappedSize);
-            SizeOfExe := SetupFile.Size;
+            ExeFile.WriteBuffer(SetupMemoryFile.Memory^, SetupMemoryFile.CappedSize);
+            SizeOfExe := ExeFile.Size;
           finally
-            SetupFile.Free;
+            FreeAndNil(ExeFile);
           end;
           CallIdleProc;
 
@@ -9221,13 +9219,13 @@ begin
           WithRetries(False, ExeFilename,
             procedure
             begin
-              SetupFile := TFile.Create(ExeFilename, fdOpenExisting, faReadWrite, fsNone);
+              ExeFile := TFile.Create(ExeFilename, fdOpenExisting, faReadWrite, fsNone);
             end);
           try
-            UpdateSetupPEHeaderFields(SetupFile, TerminalServicesAware, DEPCompatible, ASLRCompatible);
-            SizeOfExe := SetupFile.Size;
+            UpdateSetupPEHeaderFields(ExeFile, TerminalServicesAware, DEPCompatible, ASLRCompatible);
+            SizeOfExe := ExeFile.Size;
           finally
-            SetupFile.Free;
+            FreeAndNil(ExeFile);
           end;
 
           CallIdleProc;
@@ -9293,7 +9291,7 @@ begin
               manually set it. (I don't get it!!) }
             UpdateTimeStamp(ExeFile.Handle);
           finally
-            ExeFile.Free;
+            FreeAndNil(ExeFile);
           end;
         end;
 
