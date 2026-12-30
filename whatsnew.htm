@@ -224,6 +224,7 @@ For conditions of distribution and use, see <tt><a href="files/is/license.txt">L
   <li><i>Fixes:</i>
   <ul>
     <li>In both Setup and the Compiler IDE, checkboxes and radio buttons in lists could be clipped on the left when the first monitor wasn't the primary monitor and used a lower scaling than the primary monitor.</li>
+    <li>With <tt>WizardStyle</tt> modifier <tt>excludelightcontrols</tt>, the options on a page created by support function <tt>CreateInputOptionPage</tt> with parameter <tt>ListBox</tt> set to <tt>False</tt> had a solid background instead of being transparent (broken since this modifier was introduced in 6.7.0).</li>
     <li><tt>WizardStyle</tt> modifiers <tt>excludelightbuttons</tt> and <tt>excludelightcontrols</tt> didn't apply to some controls, such as the <i>Browse...</i> button on the <i>Select Start Menu Folder</i> page and, for <tt>excludelightcontrols</tt>, the progress bar (broken since 6.7.0).</li>
     <li>With <tt>WizardStyle</tt> modifier <tt>includetitlebar</tt>, the wizard and other windows were slightly too wide, leaving a gap on the right side.</li>
     <li>A relative file name specified with Uninstall command-line parameter <tt>/LOG=</tt> was resolved against the system directory instead of the current directory.</li>

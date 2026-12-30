@@ -401,6 +401,7 @@ begin
     Width := SurfaceWidth;
     Height := WizardForm.ScalePixelsY(DefaultBoxBottom) + SurfaceExtraHeight - Top;
     Flat := ListBox and (shFlatComponentsList in SetupHeader.Options);
+    WantTabs := not ListBox; { Must be set before the parent, see TSetupForm.DisableControlStyleAsNeeded }
   end;
   SetCtlParentAtBack(FCheckListBox, Surface);
 
@@ -409,7 +410,6 @@ begin
     FCheckListBox.BorderStyle := bsNone;
     FCheckListBox.Color := SurfaceColor;
     FCheckListBox.MinItemHeight := WizardForm.ScalePixelsY(22);
-    FCheckListBox.WantTabs := True;
   end;
 end;
 
