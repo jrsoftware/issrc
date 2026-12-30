@@ -7648,7 +7648,7 @@ var
     end;
   end;
 
-  procedure CompressFiles(const FirstDestFile: String;
+  procedure CompressFiles(const AInitialSliceFile: TFile;
     const BytesToReserveOnFirstDisk: Int64);
   var
     CurrentTime: TSystemTime;
@@ -7776,14 +7776,7 @@ var
       GetLocalTime(CurrentTime);
 
     ChunkCompressed := False;  { avoid warning }
-    if FirstDestFile <> '' then begin
-      WithRetries(False, FirstDestFile,
-        procedure
-        begin
-          CH := TCompressionHandler.Create(Self, FirstDestFile);
-        end);
-    end else
-      CH := TCompressionHandler.Create(Self, '');
+    CH := TCompressionHandler.Create(Self, AInitialSliceFile);
     SetLength(ISSigAvailableKeys, ISSigKeyEntries.Count);
     for var I := 0 to ISSigKeyEntries.Count-1 do
       ISSigAvailableKeys[I] := nil;
@@ -9177,13 +9170,13 @@ begin
 
           if not DiskSpanning then begin
             { Create Setup-0.bin and Setup-1.bin }
-            CompressFiles('', 0);
+            CompressFiles(nil, 0);
             CreateSetup0File;
           end
           else begin
             { Create Setup-0.bin and Setup-*.bin }
             SizeOfHeaders := CreateSetup0File;
-            CompressFiles('', RoundToNearestClusterSize(SizeOfExe) +
+            CompressFiles(nil, RoundToNearestClusterSize(SizeOfExe) +
               RoundToNearestClusterSize(SizeOfHeaders) +
               RoundToNearestClusterSize(ReserveBytes));
             { CompressFiles modifies setup header data, so go back and
@@ -9224,23 +9217,13 @@ begin
           try
             UpdateSetupPEHeaderFields(ExeFile, TerminalServicesAware, DEPCompatible, ASLRCompatible);
             SizeOfExe := ExeFile.Size;
-          finally
-            FreeAndNil(ExeFile);
-          end;
+            CallIdleProc;
 
-          CallIdleProc;
+            { When disk spanning isn't used, place the compressed files inside
+              Setup.exe }
+            if not DiskSpanning then
+              CompressFiles(ExeFile, 0);
 
-          { When disk spanning isn't used, place the compressed files inside
-            Setup.exe }
-          if not DiskSpanning then
-            CompressFiles(ExeFilename, 0); { Uses WithRetries }
-
-          WithRetries(False, ExeFilename,
-            procedure
-            begin
-              ExeFile := TFile.Create(ExeFilename, fdOpenExisting, faReadWrite, fsNone);
-            end);
-          try
             ExeFile.SeekToEnd;
 
             { Move the data from Setup.e32/64 into the Setup.exe, and write
@@ -9258,7 +9241,7 @@ begin
               SetupLdrOffsetTable.Offset1 := 0;
               { Compress the files in Setup-*.bin after we know the size of
                 Setup.exe }
-              CompressFiles('',
+              CompressFiles(nil,
                 RoundToNearestClusterSize(SetupLdrOffsetTable.TotalSize) +
                 RoundToNearestClusterSize(ReserveBytes));
               { CompressFiles modifies setup header data, so go back and

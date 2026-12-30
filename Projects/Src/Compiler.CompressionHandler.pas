@@ -36,9 +36,9 @@ type
     FSliceBaseOffset: Int64;
     FSliceBytesLeft: Int64;
     procedure EndSlice;
-    procedure NewSlice(const Filename: String);
+    procedure NewSlice(const AExistingFile: TFile = nil);
   public
-    constructor Create(ACompiler: TSetupCompiler; const InitialSliceFilename: String);
+    constructor Create(ACompiler: TSetupCompiler; const AInitialSliceFile: TFile);
     destructor Destroy; override;
     procedure CompressFile(const SourceFile: TFile; Bytes: Int64;
       const CallOptimize: Boolean; out SHA256Sum: TSHA256Digest);
@@ -65,13 +65,13 @@ uses
   SysUtils, Shared.EncryptionFunc, Compiler.Messages;
 
 constructor TCompressionHandler.Create(ACompiler: TSetupCompiler;
-  const InitialSliceFilename: String);
+  const AInitialSliceFile: TFile);
 begin
   inherited Create;
   FCompiler := ACompiler;
   FCurSlice := -1;
   FCachedCompressors := TList.Create;
-  NewSlice(InitialSliceFilename);
+  NewSlice(AInitialSliceFile);
 end;
 
 destructor TCompressionHandler.Destroy;
@@ -105,7 +105,7 @@ begin
   end;
 end;
 
-procedure TCompressionHandler.NewSlice(const Filename: String);
+procedure TCompressionHandler.NewSlice(const AExistingFile: TFile = nil);
 
   function GenerateSliceFilename(const Compiler: TSetupCompiler;
     const ASlice: Integer): String;
@@ -128,7 +128,7 @@ begin
   if (FCurSlice > 0) and not FCompiler.GetDiskSpanning then
     FCompiler.AbortCompileFmt(SCompilerMustUseDiskSpanning,
       [DiskSliceSize]);
-  if Filename = '' then begin
+  if AExistingFile = nil then begin
     FDestFileIsDiskSlice := True;
     FDestFile := TFile.Create(FCompiler.GetOutputDir +
       GenerateSliceFilename(FCompiler, FCurSlice), fdCreateAlways, faReadWrite, fsNone);
@@ -141,7 +141,7 @@ begin
   end
   else begin
     FDestFileIsDiskSlice := False;
-    FDestFile := TFile.Create(Filename, fdOpenExisting, faReadWrite, fsNone);
+    FDestFile := TFile.CreateDuplicate(AExistingFile);
     FDestFile.SeekToEnd;
     FSliceBaseOffset := FDestFile.Position;
     FSliceBytesLeft := DiskSliceSize - FSliceBaseOffset;
@@ -196,7 +196,7 @@ begin
   MinBytesLeft := SizeOf(ZLIBID);
   Inc(MinBytesLeft);  { for at least one byte of data }
   if FSliceBytesLeft < MinBytesLeft then
-    NewSlice('');
+    NewSlice;
 
   FChunkFirstSlice := FCurSlice;
   FChunkStartOffset := FDestFile.Position - FSliceBaseOffset;
@@ -267,7 +267,7 @@ begin
   while BufSize > 0 do begin
     S := BufSize;
     if FSliceBytesLeft = 0 then
-      NewSlice('');
+      NewSlice;
     if S > FSliceBytesLeft then
       S := Cardinal(FSliceBytesLeft);
 
