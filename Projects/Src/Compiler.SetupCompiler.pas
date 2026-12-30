@@ -9260,6 +9260,8 @@ begin
               VersionInfoDescription, VersionInfoTextVersion,
               VersionInfoCopyright, VersionInfoProductName, VersionInfoProductTextVersion, VersionInfoOriginalFileName,
               True);
+
+            SizeOfExe := ExeFile.Size;
           finally
             FreeAndNil(ExeFile);
           end;
@@ -9271,14 +9273,15 @@ begin
           Sign(ExeFileName); { Has its own retry mechanism }
         end;
 
-        { Report size of resulting EXE }
-        var ExeSize: Int64;
-        if not GetSizeOfFile(ExeFilename, ExeSize) then
+        { Report size of resulting EXE. If it was just signed, then we need to
+          requery the size. }
+        if (SignTools.Count > 0) and
+           not GetSizeOfFile(ExeFilename, SizeOfExe) then
           AddStatusFmt(SCompilerStatusSizeOfResultingExeFailed, [GetLastError])
         else begin
-          const ExeSizeInMBTimes10 = ((ExeSize * 10) + $FFFFF) shr 20;
+          const SizeOfExeInMBTimes10 = ((SizeOfExe * 10) + $FFFFF) shr 20;
           AddStatusFmt(SCompilerStatusSizeOfResultingExe,
-            [ExeSizeInMBTimes10 / 10, Extended(ExeSize)]);
+            [SizeOfExeInMBTimes10 / 10, Extended(SizeOfExe)]);
         end;
       except
         EmptyOutputDir(False);
