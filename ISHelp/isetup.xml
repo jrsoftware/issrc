@@ -340,6 +340,7 @@ This " contains " embedded " quotes
 <keyword value="{autostartmenu}" anchor="autostartmenu" />
 <keyword value="{autostartup}" anchor="autostartup" />
 <keyword value="{autotemplates}" anchor="autotemplates" />
+<keyword value="{commoncf}" anchor="commoncf" />
 <keyword value="{cf}" anchor="cf" />
 <keyword value="{commoncf32}" anchor="commoncf32" />
 <keyword value="{cf32}" anchor="cf32" />
@@ -406,7 +407,7 @@ This " contains " embedded " quotes
 <keyword value="{userprograms}" anchor="userprograms" />
 <keyword value="{usersavedgames}" anchor="usersavedgames" />
 <keyword value="{usersendto}" anchor="usersendto" />
-<keyword value="{sendto}" anchor="usersendto" />
+<keyword value="{sendto}" anchor="sendto" />
 <keyword value="{userstartmenu}" anchor="userstartmenu" />
 <keyword value="{userstartup}" anchor="userstartup" />
 <keyword value="{usertemplates}" anchor="usertemplates" />
@@ -825,6 +826,11 @@ For example: If you used <tt>{src}\MyProg.exe</tt> on an entry and the user is i
 <pre><con>{param:Path|{autopf}\My Program}</con></pre>
 </example>
 <p>The example above translates to <tt>c:\My Program</tt> if the command line <tt>/Path="c:\My Program"</tt> was specified.</p>
+</dd>
+
+<dt><b><a name="code">{code:<i>FunctionName</i>|<i>Param</i>}</a></b></dt>
+<dd>
+<p>Embeds the value returned by a custom function in the <sn>[Code]</sn> section or a <link topic="scriptfunctions">support function</link>. See <link topic="scriptconstants">Scripted Constants</link> for more information.</p>
 </dd>
 
 <dt><b><a name="srcexe">{srcexe}</a></b></dt>
@@ -2194,10 +2200,10 @@ Instructs Setup to proceed to comparing time stamps (last write/modified time) i
 <p>Same as <tt>closeonexit</tt>, except it causes Setup to uncheck the "Close on Exit" property.</p>
 </flag>
 <flag name="excludefromshowinnewinstall">
-<p>Prevents the Start menu entry for the new shortcut from receiving a highlight on Windows 7 and additionally prevents the new shortcut from being automatically pinned the Start screen on Windows 8 (or later). Ignored on earlier Windows versions.</p>
+<p>Prevents the Start menu entry for the new shortcut from receiving a highlight on Windows 7 and additionally prevents the new shortcut from being automatically pinned to the Start screen on Windows 8 (or later). Ignored on earlier Windows versions.</p>
 </flag>
 <flag name="preventpinning">
-<p>Prevents a Start menu entry from being pinnable to Taskbar or the Start menu on Windows 7 (or later). This also makes the entry ineligible for inclusion in the Start menu's Most Frequently Used (MFU) list. Ignored on earlier Windows versions.</p>
+<p>Prevents a Start menu entry from being pinnable to the taskbar or the Start menu on Windows 7 (or later). This also makes the entry ineligible for inclusion in the Start menu's Most Frequently Used (MFU) list. Ignored on earlier Windows versions.</p>
 </flag>
 <flag name="runmaximized">
 <p>When this flag is set, Setup sets the "Run" setting of the icon to "Maximized" so that the program will be initially maximized when it is started.</p>
@@ -5237,8 +5243,8 @@ Keep the default set of selected tasks, but deselect the "desktopicon" task:<br/
 <p>The value of <tt>AppId</tt> is stored inside uninstall log files (<tt>unins???.dat</tt>), and is checked by subsequent installations to determine whether it may <link topic="appendnotes">append to a particular existing uninstall log</link>. Setup will only append to an uninstall log if the <tt>AppId</tt> of the existing uninstall log is the same as the current installation's <tt>AppId</tt>. For a practical example, say you have two installations -- one entitled <i>My Program</i> and the other entitled <i>My Program 1.1 Update.</i> To get My Program 1.1 Update to append to My Program's uninstall log, you would have to set <tt>AppId</tt> to the same value in both installations.</p>
 <p><tt>AppId</tt> also determines the actual name of the Uninstall registry key, to which Inno Setup tacks on "<tt>_is1</tt>" at the end. (Therefore, if <tt>AppId</tt> is "<tt>MyProgram</tt>", the key will be named "<tt>MyProgram_is1</tt>".) Pre-1.3 versions of Inno Setup based the key name on the value of <sd>AppVerName</sd>.</p>
 <p><tt>AppId</tt> isn't used for display anywhere, so feel free to make it as cryptic as you desire. The value may include constants.</p>
-<p>If you use a <tt>{code:..}</tt> constant to allow your user to customize <tt>AppId</tt>, you do not need to return the real value until just before the installation starts: if necessary you may return an empty or generic value at earlier times. If not empty, this value will only be used to attempt to restore previous install settings (like the settings stored by <sn>[Setup]</sn> section directive <sd>UsePreviousAppDir</sd>). If empty, it isn't used for anything.</p>
-<p>The length of <tt>AppId</tt> with all constants evaluated should never exceed 127 characters.</p>
+<p>If you use a <tt><link topic="scriptconstants">{code:...}</link></tt> constant to allow your user to customize <tt>AppId</tt>, you do not need to return the real value until just before the installation starts: if necessary you may return an empty or generic value at earlier times. If not empty, this value will only be used to attempt to restore previous install settings (like the settings stored by <sn>[Setup]</sn> section directive <sd>UsePreviousAppDir</sd>). If empty, it isn't used for anything.</p>
+<p>The length of <tt>AppId</tt> with all constants evaluated should never exceed 127 characters. This limit is lower if it contains non-ASCII characters.</p>
 <example><pre><key>AppId</key>=MyProgram</pre></example>
 </body>
 </setuptopic>
