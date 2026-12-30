@@ -2,7 +2,7 @@ unit Shared.PreprocInt;
 
 {
   Inno Setup
-  Copyright (C) 1997-2024 Jordan Russell
+  Copyright (C) 1997-2026 Jordan Russell
   Portions by Martijn Laan
   For conditions of distribution and use, see LICENSE.TXT.
 
@@ -37,7 +37,8 @@ type
     procedure(CompilerData: TPreprocCompilerData; ErrorMsg: PChar;
       ErrorFilename: PChar; ErrorLine: Integer; ErrorColumn: Integer); stdcall;
   TPreprocStatusProc =
-    procedure(CompilerData: TPreprocCompilerData; StatusMsg: PChar; Warning: BOOL); stdcall;
+    function(CompilerData: TPreprocCompilerData; StatusMsg: PChar;
+      Warning: BOOL): BOOL; stdcall;
   TPreprocPrependDirNameProc =
     function(CompilerData: TPreprocCompilerData; Filename: PChar; Dir: PChar;
       ErrorFilename: PChar; ErrorLine: Integer; ErrorColumn: Integer): PChar; stdcall;
@@ -49,7 +50,7 @@ type
     Size: Cardinal;                { [in] Set to SizeOf(TPreprocessScriptParams).
                                      Preprocessor must return ispeInvalidParam
                                      if value is not recognized. }
-    InterfaceVersion: Cardinal;    { [in] Currently set to 3.
+    InterfaceVersion: Cardinal;    { [in] Currently set to 4.
                                      Preprocessor must return ispeInvalidParam
                                      if value is not recognized. }
     CompilerBinVersion: Cardinal;  { [in] Compiler version as an integer }
@@ -87,7 +88,10 @@ type
                                          if EOF is reached. }
     LineOutProc: TPreprocLineOutProc;  { [in] Call to send preprocessed
                                          line back to the compiler. }
-    StatusProc: TPreprocStatusProc;    { [in] Call to log a message. }
+    StatusProc: TPreprocStatusProc;    { [in] Call to log a message. On
+                                         failure, returns FALSE and internally
+                                         calls ErrorProc with a description of
+                                         the error. }
     ErrorProc: TPreprocErrorProc;      { [in] Call to report an error. }
     PrependDirNameProc: TPreprocPrependDirNameProc;
                                        { [in] If the specified filename is

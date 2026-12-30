@@ -89,8 +89,12 @@ var
           should have already called ErrorProc itself }
         RaiseError(LineFilename, LineNumber, 'PrependDirNameProc failed');
       end;
-      Params.StatusProc(Params.CompilerData,
-        PChar(Format(SBuiltinPreprocessStatusIncludingFile, [IncludeFilename])), False);
+      if not Params.StatusProc(Params.CompilerData,
+         PChar(Format(SBuiltinPreprocessStatusIncludingFile, [IncludeFilename])),
+         False) then begin
+        { Likewise shouldn't be seen }
+        RaiseError(LineFilename, LineNumber, 'StatusProc failed');
+      end;
       ProcessLinesFromFile(LineFilename, LineNumber, PathExpand(IncludeFilename));
     end
     else
@@ -128,7 +132,7 @@ var
 
 begin
   if (Params.Size <> SizeOf(Params)) or
-     (Params.InterfaceVersion <> 3) then begin
+     (Params.InterfaceVersion <> 4) then begin
     Result := ispeInvalidParam;
     Exit;
   end;

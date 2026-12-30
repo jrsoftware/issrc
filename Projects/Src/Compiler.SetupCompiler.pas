@@ -1063,18 +1063,21 @@ begin
   Data.OutLines.Add(Filename, LineNumber, Text);
 end;
 
-procedure PreStatusProc(CompilerData: TPreprocCompilerData;
-  StatusMsg: PChar; Warning: BOOL); stdcall;
+function PreStatusProc(CompilerData: TPreprocCompilerData;
+  StatusMsg: PChar; Warning: BOOL): BOOL; stdcall;
 var
   Data: PPreCompilerData;
 begin
   Data := CompilerData;
   try
     Data.Compiler.AddStatus(Format(SCompilerStatusPreprocessorStatus, [StatusMsg]), Warning);
+    Result := True;
   except
     if ExceptObject is EAbort then { AddStatus can abort }
-      Data.AbortRequested := True;
-    raise;
+      Data.AbortRequested := True
+    else
+      PreErrorProc(CompilerData, PChar(GetExceptMessage), nil, 0, 0);
+    Result := False;
   end;
 end;
 
@@ -1199,7 +1202,7 @@ function TSetupCompiler.ReadScriptFile(const Filename: String;
     LCompilerPath := CompilerDir;
     FillChar(Params, SizeOf(Params), 0);
     Params.Size := SizeOf(Params);
-    Params.InterfaceVersion := 3;
+    Params.InterfaceVersion := 4;
     Params.CompilerBinVersion := SetupBinVersion;
     Params.Filename := PChar(Filename);
     Params.SourcePath := PChar(LSourcePath);
