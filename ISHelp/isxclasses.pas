@@ -351,6 +351,8 @@ TLabel = class(TCustomLabel)
   property Color: TColor; read write;
   property FocusControl: TWinControl; read write;
   property Font: TFont; read write;
+  property ParentColor: Boolean; read write;
+  property ParentFont: Boolean; read write;
   property ShowAccelChar: Boolean; read write;
   property Transparent: Boolean; read write;
   property WordWrap: Boolean; read write;
@@ -383,12 +385,16 @@ TEdit = class(TCustomEdit)
   property Font: TFont; read write;
   property HideSelection: Boolean; read write;
   property MaxLength: Integer; read write;
+  property ParentColor: Boolean; read write;
+  property ParentFont: Boolean; read write;
   property PasswordChar: Char; read write;
   property ReadOnly: Boolean; read write;
   property Text: String; read write;
   property OnChange: TNotifyEvent; read write;
   property OnClick: TNotifyEvent; read write;
   property OnDblClick: TNotifyEvent; read write;
+  property OnEnter: TNotifyEvent; read write;
+  property OnExit: TNotifyEvent; read write;
   property OnKeyDown: TKeyEvent; read write;
   property OnKeyPress: TKeyPressEvent; read write;
   property OnKeyUp: TKeyEvent; read write;
@@ -416,6 +422,8 @@ TMemo = class(TCustomMemo)
   property HideSelection: Boolean; read write;
   property Lines: TStrings; read write;
   property MaxLength: Integer; read write;
+  property ParentColor: Boolean; read write;
+  property ParentFont: Boolean; read write;
   property ReadOnly: Boolean; read write;
   property ScrollBars: TScrollStyle; read write;
   property WantReturns: Boolean; read write;
@@ -424,6 +432,8 @@ TMemo = class(TCustomMemo)
   property OnChange: TNotifyEvent; read write;
   property OnClick: TNotifyEvent; read write;
   property OnDblClick: TNotifyEvent; read write;
+  property OnEnter: TNotifyEvent; read write;
+  property OnExit: TNotifyEvent; read write;
   property OnKeyDown: TKeyEvent; read write;
   property OnKeyPress: TKeyPressEvent; read write;
   property OnKeyUp: TKeyEvent; read write;
@@ -446,6 +456,8 @@ TComboBox = class(TCustomComboBox)
   property DropDownCount: Integer; read write;
   property Font: TFont; read write;
   property MaxLength: Integer; read write;
+  property ParentColor: Boolean; read write;
+  property ParentFont: Boolean; read write;
   property Sorted: Boolean; read write;
   property Style: TComboBoxStyle; read write;
   property Text: String; read write;
@@ -453,6 +465,8 @@ TComboBox = class(TCustomComboBox)
   property OnClick: TNotifyEvent; read write;
   property OnDblClick: TNotifyEvent; read write;
   property OnDropDown: TNotifyEvent; read write;
+  property OnEnter: TNotifyEvent; read write;
+  property OnExit: TNotifyEvent; read write;
   property OnKeyDown: TKeyEvent; read write;
   property OnKeyPress: TKeyPressEvent; read write;
   property OnKeyUp: TKeyEvent; read write;
@@ -475,8 +489,11 @@ TButton = class(TButtonControl)
   property ElevationRequired: Boolean; read write;
   property Font: TFont; read write;
   property ModalResult: Longint; read write;
+  property ParentFont: Boolean; read write;
   property Style: TButtonStyle; read write;
   property OnClick: TNotifyEvent; read write;
+  property OnEnter: TNotifyEvent; read write;
+  property OnExit: TNotifyEvent; read write;
 end;
 
 TNewButton = class(TButton)
@@ -496,8 +513,12 @@ TCheckBox = class(TCustomCheckBox)
   property Checked: Boolean; read write;
   property Color: TColor; read write;
   property Font: TFont; read write;
+  property ParentColor: Boolean; read write;
+  property ParentFont: Boolean; read write;
   property State: TCheckBoxState; read write;
   property OnClick: TNotifyEvent; read write;
+  property OnEnter: TNotifyEvent; read write;
+  property OnExit: TNotifyEvent; read write;
 end;
 
 TNewCheckBox = class(TCheckBox)
@@ -510,8 +531,12 @@ TRadioButton = class(TButtonControl)
   property Checked: Boolean; read write;
   property Color: TColor; read write;
   property Font: TFont; read write;
+  property ParentColor: Boolean; read write;
+  property ParentFont: Boolean; read write;
   property OnClick: TNotifyEvent; read write;
   property OnDblClick: TNotifyEvent; read write;
+  property OnEnter: TNotifyEvent; read write;
+  property OnExit: TNotifyEvent; read write;
 end;
 
 TNewRadioButton = class(TRadioButton)
@@ -533,6 +558,8 @@ TLinkLabel = class(TCustomLinkLabel)
   property Caption: String; read write;
   property Color: TColor; read write;
   property Font: TFont; read write;
+  property ParentColor: Boolean; read write;
+  property ParentFont: Boolean; read write;
 end;
 
 TNewLinkLabel = class(TLinkLabel)
@@ -554,10 +581,14 @@ TListBox = class(TCustomListBox)
   property Color: TColor; read write;
   property Font: TFont; read write;
   property MultiSelect: Boolean; read write;
+  property ParentColor: Boolean; read write;
+  property ParentFont: Boolean; read write;
   property Sorted: Boolean; read write;
   property Style: TListBoxStyle; read write;
   property OnClick: TNotifyEvent; read write;
   property OnDblClick: TNotifyEvent; read write;
+  property OnEnter: TNotifyEvent; read write;
+  property OnExit: TNotifyEvent; read write;
   property OnKeyDown: TKeyEvent; read write;
   property OnKeyPress: TKeyPressEvent; read write;
   property OnKeyUp: TKeyEvent; read write;
@@ -599,8 +630,12 @@ TPanel = class(TCustomPanel)
   property Caption: String; read write;
   property Color: TColor; read write;
   property Font: TFont; read write;
+  property ParentColor: Boolean; read write;
+  property ParentFont: Boolean; read write;
   property OnClick: TNotifyEvent; read write;
   property OnDblClick: TNotifyEvent; read write;
+  property OnEnter: TNotifyEvent; read write;
+  property OnExit: TNotifyEvent; read write;
 end;
 
 TNewStaticText = class(TWinControl)
@@ -613,6 +648,8 @@ TNewStaticText = class(TWinControl)
   property FocusControl: TWinControl; read write;
   property Font: TFont; read write;
   property ForceLTRReading: Boolean; read write;
+  property ParentColor: Boolean; read write;
+  property ParentFont: Boolean; read write;
   property ShowAccelChar: Boolean; read write;
   property WordWrap: Boolean; read write;
   property OnClick: TNotifyEvent; read write;
@@ -643,8 +680,12 @@ TNewCheckListBox = class(TCustomListBox)
   property BorderStyle: TBorderStyle; read write;
   property Color: TColor; read write;
   property Font: TFont; read write;
+  property ParentColor: Boolean; read write;
+  property ParentFont: Boolean; read write;
   property OnClick: TNotifyEvent; read write;
   property OnDblClick: TNotifyEvent; read write;
+  property OnEnter: TNotifyEvent; read write;
+  property OnExit: TNotifyEvent; read write;
   property OnKeyDown: TKeyEvent; read write;
   property OnKeyPress: TKeyPressEvent; read write;
   property OnKeyUp: TKeyEvent; read write;
@@ -684,12 +725,16 @@ TPasswordEdit = class(TCustomEdit)
   property Font: TFont; read write;
   property HideSelection: Boolean; read write;
   property MaxLength: Integer; read write;
+  property ParentColor: Boolean; read write;
+  property ParentFont: Boolean; read write;
   property Password: Boolean; read write;
   property ReadOnly: Boolean; read write;
   property Text: String; read write;
   property OnChange: TNotifyEvent; read write;
   property OnClick: TNotifyEvent; read write;
   property OnDblClick: TNotifyEvent; read write;
+  property OnEnter: TNotifyEvent; read write;
+  property OnExit: TNotifyEvent; read write;
   property OnKeyDown: TKeyEvent; read write;
   property OnKeyPress: TKeyPressEvent; read write;
   property OnKeyUp: TKeyEvent; read write;
