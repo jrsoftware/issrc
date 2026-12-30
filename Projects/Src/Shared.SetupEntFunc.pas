@@ -98,9 +98,10 @@ begin
   P := @Buf;
   for I := 1 to NumStrings do begin
     R.Read(Len, SizeOf(Len));
-    if Len mod SizeOf(Char) <> 0 then
+    const CharCount = Len div SizeOf(Char);
+    if (Len mod SizeOf(Char) <> 0) or (CharCount > Cardinal(High(Integer))) then
       R.RaiseCompressedBlockDataError;
-    SetLength(S, Len div SizeOf(Char));
+    SetLength(S, CharCount);
     if Len <> 0 then
       R.Read(S[1], Len);
     String(P^) := S;
@@ -108,6 +109,8 @@ begin
   end;
   for I := 1 to NumAnsiStrings do begin
     R.Read(Len, SizeOf(Len));
+    if Len > Cardinal(High(Integer)) then
+      R.RaiseCompressedBlockDataError;
     SetLength(AnsiS, Len);
     if Len <> 0 then
       R.Read(AnsiS[1], Len);
