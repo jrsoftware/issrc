@@ -3569,8 +3569,11 @@ end;
 procedure TMainForm.ESelectAllFindMatchesClick(Sender: TObject);
 begin
   { Might be called even if ESelectAllFindMatches.Enabled would be False in EMenuClick }
-  if FLastFindText <> ''  then
-    SelectAllFindMatches(FActiveMemo);
+  if FLastFindText <> '' then begin
+    FLastFindRegEx := FOptions.FindRegEx;
+    if TestLastFindOptions then
+      SelectAllFindMatches(FActiveMemo);
+  end;
 end;
 
 procedure TMainForm.VMenuClick(Sender: TObject);

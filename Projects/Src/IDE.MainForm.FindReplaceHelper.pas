@@ -28,12 +28,12 @@ type
       const NewLine, NewLineStartPos: Integer);
     procedure ShowReplaceDialog;
     procedure DoReplaceDialogReplace;
+    function TestLastFindOptions: Boolean;
     { Private }
     procedure _InitializeFindText(Dialog: TFindDialog);
     procedure _PrepareToExecute(const Dialog: TFindDialog);
     procedure _FindNext(const ReverseDirection: Boolean);
     function _StoreAndTestLastFindOptions(const Dialog: TFindDialog): Boolean;
-    function _TestLastFindOptions: Boolean;
   end;
 
 implementation
@@ -145,7 +145,7 @@ begin
     else
       FLastFindOptions := FLastFindOptions - [frDown];
     FLastFindRegEx := FOptions.FindRegEx;
-    if not _TestLastFindOptions then
+    if not TestLastFindOptions then
       Exit;
     _FindNext(False);
   end;
@@ -191,10 +191,10 @@ begin
   end;
   FLastFindRegEx := FOptions.FindRegEx;
 
-  Result := _TestLastFindOptions;
+  Result := TestLastFindOptions;
 end;
 
-function TMainFormFindReplaceHelper._TestLastFindOptions;
+function TMainFormFindReplaceHelper.TestLastFindOptions;
 begin
   if FLastFindRegEx then begin
     Result := FActiveMemo.TestRegularExpression(FLastFindText);
