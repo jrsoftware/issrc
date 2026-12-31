@@ -84,7 +84,7 @@ For conditions of distribution and use, see <tt><a href="files/is/license.txt">L
     <li>Supports screen readers, high-contrast themes, and dark mode.</li>
     <li>New related options:
     <ul>
-      <li>The Navigator is shown by default and can be hidden using the new <i>Navigator</i> item in the <i>View</i> menu.</li>
+      <li>The Navigator is shown by default and can be hidden using the new <i>Navigator</i> menu item in the <i>View</i> menu.</li>
       <li>The routines can be sorted alphabetically using the new <i>Sort [Code] routines alphabetically</i> option.</li>
     </ul>
     </li>
@@ -118,7 +118,7 @@ For conditions of distribution and use, see <tt><a href="files/is/license.txt">L
     <li>Supports screen readers, high-contrast themes, and dark mode.</li>
     <li>New related options:
     <ul>
-      <li>The Inspector is shown by default and can be hidden using the new <i>Inspector</i> item in the <i>View</i> menu.</li>
+      <li>The Inspector is shown by default and can be hidden using the new <i>Inspector</i> menu item in the <i>View</i> menu.</li>
       <li>Showing all known directives can be turned off using the new <i>Show all known directives</i> option.<br/>
           Unspecified directives are only shown when inspecting the main file, and only when it contains a single occurrence of the section.</li>
       <li>Following the cursor can be turned off using the new <i>Follow cursor</i> option.</li>
@@ -141,7 +141,7 @@ For conditions of distribution and use, see <tt><a href="files/is/license.txt">L
     <li>Supports dark mode.</li>
     <li>New related options:
     <ul>
-      <li>The Minimap is shown by default and can be hidden using the new <i>Minimap</i> item in the <i>View</i> menu.</li>
+      <li>The Minimap is shown by default and can be hidden using the new <i>Minimap</i> menu item in the <i>View</i> menu.</li>
       <li>The slider can be shown also while the mouse isn't over the Minimap using the new <i>Always show slider</i> option.</li>
       <li>The Minimap can be shown to the left of the editor instead using the new <i>Show on left</i> option.</li>
     </ul>
@@ -185,6 +185,8 @@ For conditions of distribution and use, see <tt><a href="files/is/license.txt">L
       <li>After typing the closing parenthesis of a nested call, such as in <tt>MsgBox(IntToStr(1)</tt>, the parameter hint of the outer call didn't reappear (broken since 7.0.0).</li>
       <li>After a screen reader or another accessibility tool was used, the toolbar buttons could show their captions and become much wider (broken since 7.1.0).</li>
       <li>After maximizing or restoring a narrow window, an empty band could stay below the toolbar, or the toolbar's lower rows could be covered.</li>
+      <li><i>Select All Find Matches</i> ignored a change of the <i>Use Regular Expressions</i> option made after the last find (broken since these were introduced in 6.4.0).</li>
+      <li>With a rectangular selection, typing could insert text in the wrong places, for example after pasting multiple lines at once (broken since 6.4.0).</li>
     </ul>
     </li>
   </ul>
@@ -228,11 +230,14 @@ For conditions of distribution and use, see <tt><a href="files/is/license.txt">L
   <li><i>Fixes:</i>
   <ul>
     <li>In both Setup and the Compiler IDE, checkboxes and radio buttons in lists could be clipped on the left when the first monitor wasn't the primary monitor and used a lower scaling than the primary monitor.</li>
+    <li>With <tt>WizardStyle</tt> modifier <tt>excludelightcontrols</tt>, the options on a page created by support function <tt>CreateInputOptionPage</tt> with parameter <tt>ListBox</tt> set to <tt>False</tt> had a solid background instead of being transparent (broken since this modifier was introduced in 6.7.0).</li>
     <li><tt>WizardStyle</tt> modifiers <tt>excludelightbuttons</tt> and <tt>excludelightcontrols</tt> didn't apply to some controls, such as the <i>Browse...</i> button on the <i>Select Start Menu Folder</i> page and, for <tt>excludelightcontrols</tt>, the progress bar (broken since 6.7.0).</li>
     <li>With <tt>WizardStyle</tt> modifier <tt>includetitlebar</tt>, the wizard and other windows were slightly too wide, leaving a gap on the right side.</li>
     <li>A relative file name specified with Uninstall command-line parameter <tt>/LOG=</tt> was resolved against the system directory instead of the current directory.</li>
     <li>ISPP support function <tt>FileSize</tt> returned 0 for a directory and the size of the first matching file for a file name with wildcards, instead of -1 as documented, and 0 for a symbolic link, instead of the size of its target.</li>
     <li>The <tt><a href="https://raw.githubusercontent.com/jrsoftware/issrc/refs/heads/main/Examples/DownloadFiles.iss">DownloadFiles.iss</a></tt> and <tt><a href="https://raw.githubusercontent.com/jrsoftware/issrc/refs/heads/main/Examples/CodeDownloadFiles.iss">CodeDownloadFiles.iss</a></tt> example scripts failed because the URL they used to download the latest Inno Setup installer is no longer available. They now download <tt>ISSigTool.exe</tt> instead.</li>
+    <li>The <tt><a href="https://raw.githubusercontent.com/jrsoftware/issrc/refs/heads/main/Examples/PowerShell.iss">PowerShell.iss</a></tt> example script now uses <tt>-NoProfile</tt> to skip PowerShell profile scripts, for security reasons. If you used the demonstrated technique in your own scripts, <b>you should make the same change</b>.<br/>
+        The example script now also shows how to pass a directory to PowerShell without including it in the command. The directory used in the example, <tt>{sys}</tt>, can be included without problems, but a value the end user can influence, such as <tt>{app}</tt>, can contain characters which break the command, such as an apostrophe. If your own scripts include such a value in a PowerShell command, <b>you should change this</b>.</li>
     <li><i>Documentation fix:</i> The documentation of <tt>[Setup]</tt> section directives <tt><a href="https://jrsoftware.org/inno-setup/documentation/?topic=setup_wizardimagefile">WizardImageFile</a></tt> and <tt><a href="https://jrsoftware.org/inno-setup/documentation/?topic=setup_wizardbackimagefile">WizardBackImageFile</a></tt> listed the wrong image area size at 250% DPI (wrong since 6.6.0 and 6.7.0, respectively). It now lists 551&times;1055 and 1630&times;1181, instead of 534&times;1022 and 1630&times;1148.</li>
   </ul>
   </li>
@@ -1455,8 +1460,8 @@ issigtool --key-file="MyKey.ispublickey" verify "MyProg.dll"</code></pre>
 <p>Other Compiler IDE changes:</p>
 <ul>
   <li>Shortcuts Alt+Left and Alt+Right now always navigate back and forward even if Visual Studio-style menu shortcuts have been activated.<br />Because of this Alt+Right can no longer be used to initiate auto complete, instead the existing Ctrl+Space or Ctrl+I alternatives must be used.</li>
-  <li>Moved the list of recently opened files into a new <i>Open Recent</i> submenu of the <i>Files</i> menu.</li>
-  <li>Added new <i>Use Regular Expressions</i> option to the <i>Edit</i> menu to enable or disable the use of regular expressions for all find and replace operations and added a shortcut for it (Ctrl+Alt+R or Alt+R). Also added a small panel to the statusbar to indicate the current state.</li>
+  <li>Moved the list of recently opened files into a new <i>Open Recent</i> submenu of the <i>File</i> menu.</li>
+  <li>Added new <i>Use Regular Expressions</i> menu item to the <i>Edit</i> menu to enable or disable the use of regular expressions for all find and replace operations and added a shortcut for it (Ctrl+Alt+R or Alt+R). Also added a small panel to the statusbar to indicate the current state.</li>
   <li>The Find and Replace dialogs now support using Shift+Enter to temporarily search in the opposite direction.</li>
   <li>Added shortcuts to select a tab (Ctrl+1 through Ctrl+9).</li>
   <li>Added alternative shortcut for the <i>Compile</i> menu item in the <i>Build</i> menu (Shift+F9 or F7).</li>

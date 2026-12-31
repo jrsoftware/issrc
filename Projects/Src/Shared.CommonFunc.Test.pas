@@ -293,12 +293,17 @@ begin
   var BoolResult: Boolean;
   BoolResult := False;
   Assert(TryStrToBoolean('1', BoolResult) and BoolResult);
+  BoolResult := False;
   Assert(TryStrToBoolean('yes', BoolResult) and BoolResult);
+  BoolResult := False;
   Assert(TryStrToBoolean('YES', BoolResult) and BoolResult);
+  BoolResult := False;
   Assert(TryStrToBoolean('true', BoolResult) and BoolResult);
   BoolResult := True;
   Assert(TryStrToBoolean('0', BoolResult) and not BoolResult);
+  BoolResult := True;
   Assert(TryStrToBoolean('no', BoolResult) and not BoolResult);
+  BoolResult := True;
   Assert(TryStrToBoolean('false', BoolResult) and not BoolResult);
 
   { Unrecognised values: function returns False and BoolResult is preserved }
@@ -307,6 +312,9 @@ begin
   Assert(BoolResult);
   Assert(not TryStrToBoolean('2', BoolResult));
   Assert(BoolResult);
+  BoolResult := False;
+  Assert(not TryStrToBoolean('', BoolResult));
+  Assert(not BoolResult);
 
   { TryStrToDWord: accepts both the signed and the unsigned range; a negative
     value wraps around }

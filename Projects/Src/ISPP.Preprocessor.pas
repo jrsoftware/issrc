@@ -1172,7 +1172,9 @@ begin
       Msg := Format('Line %d: %s', [LineNumber, Msg]);
   end;
 
-  FCompilerParams.StatusProc(FCompilerParams.CompilerData, PChar(Msg), Typ = imtWarning);
+  if not FCompilerParams.StatusProc(FCompilerParams.CompilerData, PChar(Msg),
+     Typ = imtWarning) then
+    RaiseError('StatusProc failed');
 end;
 
 function TPreprocessor.DimOf(const Name: String): Integer;

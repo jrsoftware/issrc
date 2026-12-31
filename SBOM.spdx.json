@@ -145,18 +145,6 @@
       "versionInfo": "26.06"
     },
     {
-      "name": "LZMA SDK (Size-optimized)",
-      "SPDXID": "SPDXRef-LZMA-SDK-Size",
-      "downloadLocation": "https://github.com/jrsoftware/issrc/tree/main/Projects/Src/Compression.LZMA1SmallDecompressor/LzmaDecode",
-      "filesAnalyzed": false,
-      "licenseConcluded": "LicenseRef-LZMA-SDK-4.40-Size-Exception AND LicenseRef-LZMA-SDK-4.40-Public-Domain",
-      "licenseDeclared": "LicenseRef-LZMA-SDK-4.40-Size-Exception AND LicenseRef-LZMA-SDK-4.40-Public-Domain",
-      "copyrightText": "Copyright (C) 1999-2006 Igor Pavlov",
-      "supplier": "Person: Igor Pavlov",
-      "versionInfo": "4.40",
-      "comment": "Optimized-for-size decoder (LzmaDecodeSize.c, LzmaDecode.h) plus LzmaTypes.h which is public domain."
-    },
-    {
       "name": "zlib",
       "SPDXID": "SPDXRef-zlib",
       "downloadLocation": "https://github.com/jrsoftware/iscompress",
@@ -306,7 +294,7 @@
     {
       "spdxElementId": "SPDXRef-SetupLdr",
       "relationshipType": "DEPENDS_ON",
-      "relatedSpdxElement": "SPDXRef-LZMA-SDK-Size"
+      "relatedSpdxElement": "SPDXRef-LZMA-SDK"
     },
     {
       "spdxElementId": "SPDXRef-Setup",
@@ -385,14 +373,6 @@
     {
       "licenseId": "LicenseRef-7zip-Public-Domain",
       "extractedText": "Some files are public domain files, if public domain status is stated in the source file."
-    },
-    {
-      "licenseId": "LicenseRef-LZMA-SDK-4.40-Size-Exception",
-      "extractedText": "LZMA Decoder (optimized for Size version)\n\nLZMA SDK 4.40 Copyright (c) 1999-2006 Igor Pavlov (2006-05-01)\nhttp://www.7-zip.org/\n\nLZMA SDK is licensed under two licenses:\n1) GNU Lesser General Public License (GNU LGPL)\n2) Common Public License (CPL)\nIt means that you can select one of these two licenses and follow rules of that license.\n\nSPECIAL EXCEPTION:\nIgor Pavlov, as the author of this code, expressly permits you to statically or dynamically link your code (or bind by name) to the interfaces of this file without subjecting your linked code to the terms of the CPL or GNU LGPL. Any modifications or additions to this file, however, are subject to the LGPL or CPL terms."
-    },
-    {
-      "licenseId": "LicenseRef-LZMA-SDK-4.40-Public-Domain",
-      "extractedText": "Types for LZMA Decoder\n\nThis file written and distributed to public domain by Igor Pavlov.\nThis file is part of LZMA SDK 4.40 (2006-05-01)"
     }
   ]
 }

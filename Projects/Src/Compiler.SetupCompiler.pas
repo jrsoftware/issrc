@@ -948,6 +948,7 @@ type
     OutLines: TScriptFileLines;
     AnsiConvertCodePage: Word;
     CurInLine: String;
+    AbortRequested: Boolean;
     ErrorSet: Boolean;
     ErrorMsg, ErrorFilename: String;
     ErrorLine, ErrorColumn: Integer;
@@ -1011,8 +1012,11 @@ begin
     end;
   except
     Lines.Free;
-    PreErrorProc(CompilerData, PChar(Format(SCompilerErrorOpeningIncludeFile,
-      [Filename, GetExceptMessage])), ErrorFilename, ErrorLine, ErrorColumn);
+    if ExceptObject is EAbort then { AddStatus can abort }
+      Data.AbortRequested := True
+    else
+      PreErrorProc(CompilerData, PChar(Format(SCompilerErrorOpeningIncludeFile,
+        [Filename, GetExceptMessage])), ErrorFilename, ErrorLine, ErrorColumn);
     Result := -1;
     Exit;
   end;
@@ -1059,13 +1063,22 @@ begin
   Data.OutLines.Add(Filename, LineNumber, Text);
 end;
 
-procedure PreStatusProc(CompilerData: TPreprocCompilerData;
-  StatusMsg: PChar; Warning: BOOL); stdcall;
+function PreStatusProc(CompilerData: TPreprocCompilerData;
+  StatusMsg: PChar; Warning: BOOL): BOOL; stdcall;
 var
   Data: PPreCompilerData;
 begin
   Data := CompilerData;
-  Data.Compiler.AddStatus(Format(SCompilerStatusPreprocessorStatus, [StatusMsg]), Warning);
+  try
+    Data.Compiler.AddStatus(Format(SCompilerStatusPreprocessorStatus, [StatusMsg]), Warning);
+    Result := True;
+  except
+    if ExceptObject is EAbort then { AddStatus can abort }
+      Data.AbortRequested := True
+    else
+      PreErrorProc(CompilerData, PChar(GetExceptMessage), nil, 0, 0);
+    Result := False;
+  end;
 end;
 
 procedure PreErrorProc(CompilerData: TPreprocCompilerData; ErrorMsg: PChar;
@@ -1189,7 +1202,7 @@ function TSetupCompiler.ReadScriptFile(const Filename: String;
     LCompilerPath := CompilerDir;
     FillChar(Params, SizeOf(Params), 0);
     Params.Size := SizeOf(Params);
-    Params.InterfaceVersion := 3;
+    Params.InterfaceVersion := 4;
     Params.CompilerBinVersion := SetupBinVersion;
     Params.Filename := PChar(Filename);
     Params.SourcePath := PChar(LSourcePath);
@@ -1239,6 +1252,8 @@ function TSetupCompiler.ReadScriptFile(const Filename: String;
         end;
       end;
 
+      if Data.AbortRequested then
+        Abort;
       if Data.ErrorSet then begin
         LineFilename := Data.ErrorFilename;
         LineNumber := Data.ErrorLine;
@@ -1761,7 +1776,8 @@ function TSetupCompiler.CheckConst(const S: String; const MinVersion: TSetupVers
     Param := Copy(Z, I+1, Maxint);
     SetLength(Z, I-1);
     ScriptFunc := Z;
-    if ConvertConstPercentStr(ScriptFunc) and ConvertConstPercentStr(Param) then begin
+    if (ScriptFunc <> '') and ConvertConstPercentStr(ScriptFunc) and
+       ConvertConstPercentStr(Param) then begin
       CheckConst(Param, MinVersion, AllowedConsts);
       CodeCompiler.AddExport(ScriptFunc, 'String @String', False, True, LineFileName, LineNumber);
       Result := True;
@@ -2485,6 +2501,8 @@ begin
       F.Free;
     end;
   except
+    if ExceptObject is EAbort then { AddStatus can abort }
+      raise;
     raise Exception.CreateFmt(SCompilerReadError, [Filename, GetExceptMessage]);
   end;
 end;
@@ -5033,13 +5051,17 @@ begin
         else if PublicY <> '' then
           AbortCompileFmt(SCompilerParamConflict, [ParamISSigKeysKeyFile, ParamISSigKeysPublicY]);
         var KeyText := ISSigLoadTextFromFile(KeyFile);
-        var PublicKey: TECDSAPublicKey;
-        const ParseResult = ISSigParsePublicKeyText(KeyText, PublicKey);
-        if ParseResult = ikrMalformed then
-          AbortCompile(SCompilerISSigKeysBadKeyFile)
-        else if ParseResult <> ikrSuccess then
-          AbortCompile(SCompilerISSigKeysUnknownKeyImportResult);
-        ISSigConvertPublicKeyToStrings(PublicKey, PublicX, PublicY);
+        try
+          var PublicKey: TECDSAPublicKey;
+          const ParseResult = ISSigParsePublicKeyText(KeyText, PublicKey);
+          if ParseResult = ikrMalformed then
+            AbortCompile(SCompilerISSigKeysBadKeyFile)
+          else if ParseResult <> ikrSuccess then
+            AbortCompile(SCompilerISSigKeysUnknownKeyImportResult);
+          ISSigConvertPublicKeyToStrings(PublicKey, PublicX, PublicY);
+        finally
+          ISSigWipeString(KeyText);
+        end;
       end else begin
         if PublicX = '' then
           AbortCompileParamError(SCompilerParamNotSpecified, ParamISSigKeysPublicX)
@@ -6295,7 +6317,7 @@ begin
       { OnLog }
       if (Ext = 1) and (Values[paOnLog].Data <> '') then
         AbortCompileFmt(SCompilerUninstallRunCantUseParameter, [ParamRunOnLog]);
-      OnLog := Values[paOnLog].Data;
+      OnLog := Trim(Values[paOnLog].Data); { Setup uses this as a name, not an expression }
 
       { Common parameters }
       ProcessExpressionParameter(ParamCommonComponents, Values[paComponents].Data, EvalComponentIdentifier, True, Components);
@@ -6439,9 +6461,45 @@ begin
   ReadMessagesFromFiles(Filename, Integer(LanguageEntries.Count-1));
 end;
 
-procedure TSetupCompiler.EnumMessagesProc(const Line: PChar; const Ext: Integer);
+function ExpandNewlines(const S: String): String;
+{ Replaces '%n' with #13#10 }
 var
-  P, P2: PChar;
+  L, I: Integer;
+begin
+  Result := S;
+  L := Length(Result);
+  I := 1;
+  while I < L do begin
+    if Result[I] = '%' then begin
+      if Result[I+1] = 'n' then begin
+        Result[I] := #13;
+        Result[I+1] := #10;
+      end;
+      Inc(I);
+    end;
+    Inc(I);
+  end;
+end;
+
+procedure TSetupCompiler.EnumMessagesProc(const Line: PChar; const Ext: Integer);
+
+  function HasArguments(const S: String): Boolean;
+  { Returns True if S contains '%1' through '%9' }
+  begin
+    var I := 1;
+    while I < Length(S) do begin
+      if S[I] = '%' then begin
+        if CharInSet(S[I+1], ['1'..'9']) then
+          Exit(True);
+        Inc(I);
+      end;
+      Inc(I);
+    end;
+    Result := False;
+  end;
+
+var
+  P: PChar;
   ID, LangIndex: Integer;
   N, M: String;
 begin
@@ -6468,15 +6526,14 @@ begin
   end;
   Inc(P);
   M := P;
-  { Replace %n with actual CR/LF characters }
-  P2 := PChar(M);
-  while True do begin
-    P2 := StrPos(P2, '%n');
-    if P2 = nil then Break;
-    P2[0] := #13;
-    P2[1] := #10;
-    Inc(P2, 2);
-  end;
+  { Check the default message for arguments, since M might leave them out }
+  var DefaultMessage := M;
+  if LangIndex <> -2 then
+    DefaultMessage := DefaultLangData.Messages[TSetupMessageID(ID)];
+  if HasArguments(DefaultMessage) then
+    M := ExpandNewlines(M)
+  else
+    StringChange(M, '%n', #13#10); { Without arguments every %n is a line break }
   if LangIndex = -2 then begin
     { Special -2 value means store in DefaultLangData }
     DefaultLangData.Messages[TSetupMessageID(ID)] := M;
@@ -6493,27 +6550,6 @@ begin
 end;
 
 procedure TSetupCompiler.EnumCustomMessagesProc(const Line: PChar; const Ext: Integer);
-
-  function ExpandNewlines(const S: String): String;
-  { Replaces '%n' with #13#10 }
-  var
-    L, I: Integer;
-  begin
-    Result := S;
-    L := Length(Result);
-    I := 1;
-    while I < L do begin
-      if Result[I] = '%' then begin
-        if Result[I+1] = 'n' then begin
-          Result[I] := #13;
-          Result[I+1] := #10;
-        end;
-        Inc(I);
-      end;
-      Inc(I);
-    end;
-  end;
-
 var
   P: PChar;
   LangIndex: Integer;
@@ -7168,7 +7204,7 @@ begin
       InternalSignCommand(Command, MinimumTimeBetweenDelay);
       Break;
     except on E: Exception do
-      if I < RetryCount then begin
+      if (I < RetryCount) and not (E is EAbort) then begin
         AddStatus(Format(SCompilerStatusWillRetrySigning, [E.Message, RetryCount-I]));
         Sleep(RetryDelay);
       end else
@@ -7340,14 +7376,10 @@ procedure TSetupCompiler.Compile;
   end;
 
 var
-  SetupFile: TFile;
-  ExeFile: TFile;
   LicenseText, InfoBeforeText, InfoAfterText: AnsiString;
   WizardImages, WizardSmallImages, WizardBackImages: TWizardImages;
   WizardImagesDynamicDark, WizardSmallImagesDynamicDark, WizardBackImagesDynamicDark: TWizardImages;
   DecompressorDLL, SevenZipDLL: TMemoryStream;
-
-  SizeOfExe, SizeOfHeaders: Int64;
 
   function WriteSetup0(const F: TFile): Int64;
 
@@ -7616,7 +7648,7 @@ var
     end;
   end;
 
-  procedure CompressFiles(const FirstDestFile: String;
+  procedure CompressFiles(const AInitialSliceFile: TFile;
     const BytesToReserveOnFirstDisk: Int64);
   var
     CurrentTime: TSystemTime;
@@ -7744,14 +7776,7 @@ var
       GetLocalTime(CurrentTime);
 
     ChunkCompressed := False;  { avoid warning }
-    if FirstDestFile <> '' then begin
-      WithRetries(False, FirstDestFile,
-        procedure
-        begin
-          CH := TCompressionHandler.Create(Self, FirstDestFile);
-        end);
-    end else
-      CH := TCompressionHandler.Create(Self, '');
+    CH := TCompressionHandler.Create(Self, AInitialSliceFile);
     SetLength(ISSigAvailableKeys, ISSigKeyEntries.Count);
     for var I := 0 to ISSigKeyEntries.Count-1 do
       ISSigAvailableKeys[I] := nil;
@@ -7944,29 +7969,34 @@ var
     const CheckTrust: Boolean; const CheckFileTrustOptions: TCheckFileTrustOptions;
     const OnCheckedTrust: TProc<Boolean>);
   begin
+    var F: TFileStream := nil;
     if CheckTrust then begin
       try
-        CheckFileTrust(SourceFile, CheckFileTrustOptions);
+        F := CheckFileTrust(SourceFile, CheckFileTrustOptions + [cftoKeepOpen]);
       except
         const Msg = Format(SCompilerCopyError3a, [SourceFile, DestFile,
           GetExceptMessage]);
         AbortCompileFmt(SCompilerCheckPrecompiledFileTrustError, [Msg]);
       end;
     end;
-    if Assigned(OnCheckedTrust) then
-      OnCheckedTrust(CheckTrust);
+    try
+      if Assigned(OnCheckedTrust) then
+        OnCheckedTrust(CheckTrust);
 
-    WithRetries(False, DestFile,
-      procedure
-      begin
-        if not CopyFile(PChar(SourceFile), PChar(DestFile), False) then begin
-          var ErrorCode := GetLastError;
-          const E = EFileError.CreateFmt(SCompilerCopyError3b, [SourceFile, DestFile,
-            ErrorCode, Win32ErrorString(ErrorCode)]);
-          E.ErrorCode := ErrorCode;
-          raise E;
-        end;
-      end);
+      WithRetries(False, DestFile,
+        procedure
+        begin
+          if not CopyFile(PChar(SourceFile), PChar(DestFile), False) then begin
+            var ErrorCode := GetLastError;
+            const E = EFileError.CreateFmt(SCompilerCopyError3b, [SourceFile, DestFile,
+              ErrorCode, Win32ErrorString(ErrorCode)]);
+            E.ErrorCode := ErrorCode;
+            raise E;
+          end;
+        end);
+    finally
+      F.Free;
+    end;
   end;
 
   function InternalCopySignatureFromFileWithRetries(const Filename: String;
@@ -8310,14 +8340,6 @@ var
         AddStatusFmt(SCompilerStatusWarning +
           'Preprocessor cleanup function failed with code %d.', [ResultCode], True);
     end;
-  end;
-
-  procedure UpdateTimeStamp(H: THandle);
-  var
-    FT: TFileTime;
-  begin
-    GetSystemTimeAsFileTime(FT);
-    SetFileTime(H, nil, nil, @FT);
   end;
 
 const
@@ -9122,29 +9144,31 @@ begin
       AddStatus(SCompilerStatusCreateSetupFiles);
       ExeFilename := OutputDir + OutputBaseFilename + '.exe';
       try
+        var ExeFile: TFile := nil;
+        var SizeOfExe, SizeOfHeaders: Int64;
         if SetupLdrArchitecture = slaNone then begin
           WithRetries(True, ExeFilename,
             procedure
             begin
-              SetupFile := TFile.Create(ExeFilename, fdCreateAlways, faWrite, fsNone);
+              ExeFile := TFile.Create(ExeFilename, fdCreateAlways, faWrite, fsNone);
             end);
           try
-            SetupFile.WriteBuffer(SetupMemoryFile.Memory^, SetupMemoryFile.CappedSize);
-            SizeOfExe := SetupFile.Size;
+            ExeFile.WriteBuffer(SetupMemoryFile.Memory^, SetupMemoryFile.CappedSize);
+            SizeOfExe := ExeFile.Size;
           finally
-            SetupFile.Free;
+            FreeAndNil(ExeFile);
           end;
           CallIdleProc;
 
           if not DiskSpanning then begin
             { Create Setup-0.bin and Setup-1.bin }
-            CompressFiles('', 0);
+            CompressFiles(nil, 0);
             CreateSetup0File;
           end
           else begin
             { Create Setup-0.bin and Setup-*.bin }
             SizeOfHeaders := CreateSetup0File;
-            CompressFiles('', RoundToNearestClusterSize(SizeOfExe) +
+            CompressFiles(nil, RoundToNearestClusterSize(SizeOfExe) +
               RoundToNearestClusterSize(SizeOfHeaders) +
               RoundToNearestClusterSize(ReserveBytes));
             { CompressFiles modifies setup header data, so go back and
@@ -9180,28 +9204,18 @@ begin
           WithRetries(False, ExeFilename,
             procedure
             begin
-              SetupFile := TFile.Create(ExeFilename, fdOpenExisting, faReadWrite, fsNone);
-            end);
-          try
-            UpdateSetupPEHeaderFields(SetupFile, TerminalServicesAware, DEPCompatible, ASLRCompatible);
-            SizeOfExe := SetupFile.Size;
-          finally
-            SetupFile.Free;
-          end;
-
-          CallIdleProc;
-
-          { When disk spanning isn't used, place the compressed files inside
-            Setup.exe }
-          if not DiskSpanning then
-            CompressFiles(ExeFilename, 0); { Uses WithRetries }
-
-          WithRetries(False, ExeFilename,
-            procedure
-            begin
               ExeFile := TFile.Create(ExeFilename, fdOpenExisting, faReadWrite, fsNone);
             end);
           try
+            UpdateSetupPEHeaderFields(ExeFile, TerminalServicesAware, DEPCompatible, ASLRCompatible);
+            SizeOfExe := ExeFile.Size;
+            CallIdleProc;
+
+            { When disk spanning isn't used, place the compressed files inside
+              Setup.exe }
+            if not DiskSpanning then
+              CompressFiles(ExeFile, 0);
+
             ExeFile.SeekToEnd;
 
             { Move the data from Setup.e32/64 into the Setup.exe, and write
@@ -9219,7 +9233,7 @@ begin
               SetupLdrOffsetTable.Offset1 := 0;
               { Compress the files in Setup-*.bin after we know the size of
                 Setup.exe }
-              CompressFiles('',
+              CompressFiles(nil,
                 RoundToNearestClusterSize(SetupLdrOffsetTable.TotalSize) +
                 RoundToNearestClusterSize(ReserveBytes));
               { CompressFiles modifies setup header data, so go back and
@@ -9247,12 +9261,9 @@ begin
               VersionInfoCopyright, VersionInfoProductName, VersionInfoProductTextVersion, VersionInfoOriginalFileName,
               True);
 
-            { For some reason, on Win95 the date/time of the EXE sometimes
-              doesn't get updated after it's been written to so it has to
-              manually set it. (I don't get it!!) }
-            UpdateTimeStamp(ExeFile.Handle);
+            SizeOfExe := ExeFile.Size;
           finally
-            ExeFile.Free;
+            FreeAndNil(ExeFile);
           end;
         end;
 
@@ -9262,14 +9273,15 @@ begin
           Sign(ExeFileName); { Has its own retry mechanism }
         end;
 
-        { Report size of resulting EXE }
-        var ExeSize: Int64;
-        if not GetSizeOfFile(ExeFilename, ExeSize) then
+        { Report size of resulting EXE. If it was just signed, then we need to
+          requery the size. }
+        if (SignTools.Count > 0) and
+           not GetSizeOfFile(ExeFilename, SizeOfExe) then
           AddStatusFmt(SCompilerStatusSizeOfResultingExeFailed, [GetLastError])
         else begin
-          const ExeSizeInMBTimes10 = ((ExeSize * 10) + $FFFFF) shr 20;
+          const SizeOfExeInMBTimes10 = ((SizeOfExe * 10) + $FFFFF) shr 20;
           AddStatusFmt(SCompilerStatusSizeOfResultingExe,
-            [ExeSizeInMBTimes10 / 10, Extended(ExeSize)]);
+            [SizeOfExeInMBTimes10 / 10, Extended(SizeOfExe)]);
         end;
       except
         EmptyOutputDir(False);

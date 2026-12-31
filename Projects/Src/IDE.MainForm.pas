@@ -3541,6 +3541,7 @@ end;
 procedure TMainForm.ESelectAllOccurrencesClick(Sender: TObject);
 begin
   { Might be called even if ESelectAllOccurrences.Enabled would be False in EMenuClick }
+  FActiveMemo.SelectionMode := ssmStream; { Also see AddCursorsToLineEnds }
   if FActiveMemo.SelEmpty then begin
     { If the selection is empty then SelectAllOccurrences will actually just select
       the word at caret which is not what we want, so preselect this word ourselves }
@@ -3554,6 +3555,7 @@ end;
 procedure TMainForm.ESelectNextOccurrenceClick(Sender: TObject);
 begin
   { Might be called even if ESelectNextOccurrence.Enabled would be False in EMenuClick }
+  FActiveMemo.SelectionMode := ssmStream; { Also see AddCursorsToLineEnds }
   FActiveMemo.SelectNextOccurrence([sfoMatchCase]);
 end;
 
@@ -3570,8 +3572,11 @@ end;
 procedure TMainForm.ESelectAllFindMatchesClick(Sender: TObject);
 begin
   { Might be called even if ESelectAllFindMatches.Enabled would be False in EMenuClick }
-  if FLastFindText <> ''  then
-    SelectAllFindMatches(FActiveMemo);
+  if FLastFindText <> '' then begin
+    FLastFindRegEx := FOptions.FindRegEx;
+    if TestLastFindOptions then
+      SelectAllFindMatches(FActiveMemo);
+  end;
 end;
 
 procedure TMainForm.VMenuClick(Sender: TObject);

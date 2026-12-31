@@ -208,7 +208,7 @@ var
   LineNumber: Integer;
 begin
   if (Params.Size <> SizeOf(Params)) or
-     (Params.InterfaceVersion <> 3) then
+     (Params.InterfaceVersion <> 4) then
   begin
     Result := ispeInvalidParam;
     Exit;

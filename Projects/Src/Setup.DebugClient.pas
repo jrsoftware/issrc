@@ -258,6 +258,8 @@ begin
               end;
             CD_DebugClient_EvaluateVariableEntry: begin
                 try
+                  if TWMCopyData(Message).CopyDataStruct.cbData <> SizeOf(VariableDebugEntry) then
+                    Exit;
                   Move(TWMCopyData(Message).CopyDataStruct.lpData^, VariableDebugEntry, SizeOf(VariableDebugEntry));
                   try
                     if CodeRunner = nil then

@@ -16,7 +16,7 @@ uses
   Messages,
   SysUtils,
   Compression.Base in 'Src\Compression.Base.pas',
-  Compression.LZMA1SmallDecompressor in 'Src\Compression.LZMA1SmallDecompressor.pas',
+  Compression.LZMADecompressor in 'Src\Compression.LZMADecompressor.pas',
   Shared.SetupEntFunc in 'Src\Shared.SetupEntFunc.pas',
   PathFunc in '..\Components\PathFunc.pas',
   Shared.CommonFunc in 'Src\Shared.CommonFunc.pas',
@@ -475,7 +475,7 @@ begin
       end;
 
       try
-        Reader := TCompressedBlockReader.Create(SourceF, TLZMA1SmallDecompressor);
+        Reader := TCompressedBlockReader.Create(SourceF, TLZMA1Decompressor);
         try
           if SetupEncryptionHeader.EncryptionUse = euFull then
             Reader.InitDecryption(CryptKey, SetupEncryptionHeader.BaseNonce, sccCompressedBlocks1);
@@ -529,7 +529,7 @@ begin
           try
             GetMem(P, OffsetTable.UncompressedSizeEXE);
             try
-              Reader := TCompressedBlockReader.Create(SourceF, TLZMA1SmallDecompressor);
+              Reader := TCompressedBlockReader.Create(SourceF, TLZMA1Decompressor);
               try
                 Reader.Read(P^, OffsetTable.UncompressedSizeEXE);
               finally

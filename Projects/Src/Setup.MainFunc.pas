@@ -437,7 +437,7 @@ procedure NotifyInstallEntry(const Install: String);
         SimpleExpression.Free;
       end;
     except
-      InternalError(Format('Expression error ''%s''', [GetExceptMessage]));
+      InternalError(Format('Expression error: %s', [GetExceptMessage]));
     end;
   end;
 
@@ -569,7 +569,7 @@ begin
       SimpleExpression.Free;
     end;
   except
-    InternalError(Format('Expression error ''%s''', [GetExceptMessage]));
+    InternalError(Format('Expression error: %s', [GetExceptMessage]));
     Result := False;
   end;
 end;
@@ -600,7 +600,7 @@ begin
       SimpleExpression.Free;
     end;
   except
-    InternalError(Format('Expression error ''%s''', [GetExceptMessage]));
+    InternalError(Format('Expression error: %s', [GetExceptMessage]));
     Result := False;
   end;
 end;

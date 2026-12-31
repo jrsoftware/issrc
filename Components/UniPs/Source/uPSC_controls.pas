@@ -129,9 +129,9 @@ begin
   cl.AddConstantN('mrIgnore', 'Integer').Value.ts32 := 5;
   cl.AddConstantN('mrYes', 'Integer').Value.ts32 := 6;
   cl.AddConstantN('mrNo', 'Integer').Value.ts32 := 7;
-  cl.AddConstantN('mrAll', 'Integer').Value.ts32 := 8;
-  cl.AddConstantN('mrNoToAll', 'Integer').Value.ts32 := 9;
-  cl.AddConstantN('mrYesToAll', 'Integer').Value.ts32 := 10;
+  cl.AddConstantN('mrAll', 'Integer').Value.ts32 := 12;
+  cl.AddConstantN('mrNoToAll', 'Integer').Value.ts32 := 13;
+  cl.AddConstantN('mrYesToAll', 'Integer').Value.ts32 := 14;
   cl.AddConstantN('crDefault', 'Integer').Value.ts32 := 0;
   cl.AddConstantN('crNone', 'Integer').Value.ts32 := -1;
   cl.AddConstantN('crArrow', 'Integer').Value.ts32 := -2;

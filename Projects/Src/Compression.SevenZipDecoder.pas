@@ -6,7 +6,7 @@ unit Compression.SevenZipDecoder;
   Portions by Martijn Laan
   For conditions of distribution and use, see LICENSE.TXT.
 
-  Interface to the 7-Zip Decoder OBJ in Compression.SevenZipDecoder\7ZipDecode,
+  Interface to the 7-Zip Decoder OBJ in Compression.SevenZipDecoder\7zDecode,
   used by Setup.
 }
 

@@ -142,7 +142,7 @@ object MainForm: TMainForm
       Top = 0
       Width = 4
       Height = 86
-      Cursor = crHSplit
+      Cursor = crSizeWE
       Align = alRight
       BevelOuter = bvNone
       FullRepaint = False

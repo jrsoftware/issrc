@@ -70,6 +70,8 @@ begin
     end;
   except
     Result.Free;
+    if ExceptObject is EAbort then { OnCheckedTrust can abort }
+      raise;
     raise Exception.CreateFmt(SCompilerReadError, [Filename, GetExceptMessage]);
   end;
 end;

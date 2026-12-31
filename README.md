@@ -253,11 +253,7 @@ code in the [isscint] repository. Used by ISIDE.
 
 **Projects\Src\Compression.LZMADecompressor\Lzma2Decode\ISLzmaDec(-x86|-x64).obj** -
 Compiled by Visual Studio 2022 from the [Projects\Src\Compression.LZMADecompressor\Lzma2Decode]
-directory. Used by Setup.
-
-**Projects\Src\Compression.LZMA1SmallDecompressor\LzmaDecode\LzmaDecodeInno(-x86|-x64).obj** -
-Compiled by Visual Studio 2022 from the [Projects\Src\Compression.LZMA1SmallDecompressor\LzmaDecode]
-directory. Used by SetupLdr.
+directory. Used by Setup and SetupLdr.
 
 **Projects\Src\Compression.SevenZipDecoder\7zDecode\IS7zDec(-x86|-x64).obj** -
 Compiled by Visual Studio 2022 from the [Projects\Src\Compression.SevenZipDecoder\7zDecode]
@@ -406,7 +402,6 @@ any artifacts. It uses workflow **build2.yml**.
 [Examples\MyProg]: <Examples/MyProg>
 [Projects\Src]: <Projects/Src>
 [Projects\Src\Compression.LZMADecompressor\Lzma2Decode]: <Projects/Src/Compression.LZMADecompressor/Lzma2Decode>
-[Projects\Src\Compression.LZMA1SmallDecompressor\LzmaDecode]: <Projects/Src/Compression.LZMA1SmallDecompressor/LzmaDecode>
 [Projects\Src\Compression.SevenZipDecoder\7zDecode]: <Projects/Src/Compression.SevenZipDecoder/7zDecode>
 [7-Zip]: https://www.7-zip.org/
 [secret]: https://docs.github.com/en/actions/security-guides/encrypted-secrets
