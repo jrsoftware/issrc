@@ -65,20 +65,11 @@ pause
 exit /b 1
 
 :build
-call :build-LzmaDecodeInno %~1
-if errorlevel 1 exit /b 1
 call :build-ISLzmaDec %~1
 if errorlevel 1 exit /b 1
 call :build-IS7zDec %~1
 if errorlevel 1 exit /b 1
 call :compile-islzma %~1
-if errorlevel 1 exit /b 1
-exit /b
-
-:build-LzmaDecodeInno
-echo Compiling LzmaDecodeInno-%~1.obj
-set R=Projects\Src\Compression.LZMA1SmallDecompressor\LzmaDecode
-call %R%\compile.bat %~1
 if errorlevel 1 exit /b 1
 exit /b
 
