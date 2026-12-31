@@ -226,6 +226,11 @@ begin
       end;
     end;
 
+    { In rectangular mode, Scintilla rebuilds the selections as a thin rectangular
+      selection on typing. That would move the selections set below. So, force
+      stream mode now. This leaves the current selections as they are. }
+    AMemo.SelectionMode := ssmStream;
+
     { Send updated selections to memo }
     for var I := 0 to Selections.Count-1 do begin
       var Selection := Selections[I];
@@ -267,6 +272,9 @@ begin
           AMemo.SelectionCaretPosition[I] := NewRange.EndPos;
           AMemo.SelectionAnchorPosition[I] := NewRange.EndPos;
         end;
+        { Also see AddCursorsToLineEnds. Done after replacing so that undo restores
+          a rectangular selection. }
+        AMemo.SelectionMode := ssmStream;
         { Be like SCI_PASTE }
         AMemo.ChooseCaretX;
         AMemo.ScrollCaretIntoView;
@@ -363,9 +371,10 @@ begin
 
   while AMemo.FindText(StartPos, EndPos, FLastFindText,
           FindOptionsToSearchOptions(FLastFindOptions, FLastFindRegEx), FoundRange) do begin
-    if StartPos = 0 then
-      AMemo.SetSingleSelection(FoundRange.EndPos, FoundRange.StartPos)
-    else
+    if StartPos = 0 then begin
+      AMemo.SelectionMode := ssmStream; { Also see AddCursorsToLineEnds }
+      AMemo.SetSingleSelection(FoundRange.EndPos, FoundRange.StartPos);
+    end else
       AMemo.AddSelection(FoundRange.EndPos, FoundRange.StartPos);
 
     var Distance := Abs(CaretPos-FoundRange.EndPos);
