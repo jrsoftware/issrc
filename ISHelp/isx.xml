@@ -826,7 +826,7 @@
 
 <p>When Setup is paused variables and constants can be inspected by hovering the mouse over them.</p>
 
-<p>To debug Uninstall instead of Setup first run Setup to completion then choose <i>Target Uninstall</i> (Ctrl+W) and finally use one of the above menu items.</p>
+<p>To debug Uninstall instead of Setup first run Setup to completion then choose <i>Target Uninstall</i> (Alt+Q) and finally use one of the above menu items.</p>
 
 <p>Lines which can be paused on are marked by a gray square in the gutter. The square turns green the first time Setup reaches the line.</p>
 
