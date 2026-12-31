@@ -1,7 +1,6 @@
 compilesettings.bat
 buildsettings.bat
 ISHelp/compilesettings.bat
-Projects/Src/Compression.LZMA1SmallDecompressor/LzmaDecode/compilesettings.bat
 Projects/Src/Compression.LZMACompressor/islzma/compilesettings.bat
 Projects/Src/Compression.LZMADecompressor/Lzma2Decode/compilesettings.bat
 Projects/Src/Compression.SevenZipDecoder/7zDecode/compilesettings.bat

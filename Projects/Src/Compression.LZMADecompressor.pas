@@ -7,7 +7,7 @@ unit Compression.LZMADecompressor;
   For conditions of distribution and use, see LICENSE.TXT.
 
   Interface to the LZMA/LZMA2 SDK decompression OBJs in
-  Compression.LZMADecompressor\Lzma2Decode, used by Setup.
+  Compression.LZMADecompressor\Lzma2Decode, used by SetupLdr and Setup.
 }
 
 interface
