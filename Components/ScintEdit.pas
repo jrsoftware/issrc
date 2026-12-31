@@ -2093,6 +2093,10 @@ begin
   var MainSel := MainSelection;
   SetSelectionCaretPosition(MainSel, Pos);
   SetSelectionAnchorPosition(MainSel, Pos);
+  { Switch to stream mode so that typing keeps the selections in place, also just
+    like SCI_REPLACESEL. Done after replacing so that undo restores a rectangular
+    selection. }
+  SelectionMode := ssmStream;
   { Finally call Editor::SetLastXChosen and scroll caret into view, also just
     like SCI_REPLACESEL }
   ChooseCaretX;
