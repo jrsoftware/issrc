@@ -986,9 +986,10 @@ type
    public
      function GetConstant(const Name: tbtString): TPSConstant;
 
-     function UseExternalProc(const Name: tbtString): TPSParametersDecl;
+     function UseRegProc(const Name: tbtString): TPSParametersDecl;
 
-    function FindProc(const aName: tbtString): Cardinal;
+    function FindProc(const aName: tbtString): Cardinal; overload;
+    function FindProc(const aName: tbtString; const Position: Cardinal): Cardinal; overload;
 
     function GetTypeCount: Longint;
 
@@ -2190,6 +2191,11 @@ end;
 
 
 function TPSPascalCompiler.FindProc(const aName: tbtString): Cardinal;
+begin
+  Result := FindProc(aName, FParser.CurrTokenPos);
+end;
+
+function TPSPascalCompiler.FindProc(const aName: tbtString; const Position: Cardinal): Cardinal;
 var
   l, h: Longint;
   x: TPSProcedure;
@@ -2236,7 +2242,7 @@ begin
       TPSExternalProcedure(x).RegProc := xr;
       FProcs.Add(x);
       if @FOnUseRegProc <> nil then
-        FOnUseRegProc(Self, FParser.CurrTokenPos, Name);
+        FOnUseRegProc(Self, Position, Name);
       Result := FProcs.Count - 1;
       exit;
     end;
@@ -2244,12 +2250,12 @@ begin
   Result := InvalidVal;
 end; {findfunc}
 
-function TPSPascalCompiler.UseExternalProc(const Name: tbtString): TPSParametersDecl;
+function TPSPascalCompiler.UseRegProc(const Name: tbtString): TPSParametersDecl;
 var
   ProcNo: cardinal;
   proc: TPSProcedure;
 begin
-  ProcNo := FindProc(FastUppercase(Name));
+  ProcNo := FindProc(FastUppercase(Name), InvalidVal);
   if ProcNo = InvalidVal then Result := nil
   else
   begin

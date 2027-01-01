@@ -2,7 +2,7 @@ unit Compiler.ScriptCompiler;
 
 {
   Inno Setup
-  Copyright (C) 1997-2026 Jordan Russell
+  Copyright (C) 1997-2027 Jordan Russell
   Portions by Martijn Laan
   For conditions of distribution and use, see LICENSE.TXT.
 
@@ -37,7 +37,8 @@ type
       function FindExport(const Name, Decl: String): NativeInt;
       function GetExportCount: NativeInt;
       procedure PSPositionToLineCol(Position: Cardinal; var Line, Col: Integer);
-      procedure TriggerWarning(const Position: Cardinal; const WarningType, WarningMessage: String);
+      procedure TriggerWarning(const Position: Cardinal; const WarningType, WarningMessage: String); overload;
+      procedure TriggerWarning(const Filename, Location, WarningType, WarningMessage: String; const CodeLine: Integer = 0); overload;
     public
       constructor Create;
       destructor Destroy; override;
@@ -247,8 +248,14 @@ begin
   for var I := 0 to ScriptCompiler.FExports.Count-1 do begin
     ScriptExport := ScriptCompiler.FExports[I];
     if ScriptExport.Required and not ScriptExport.Exported then begin
-      Decl := Sender.UseExternalProc(tbtstring(ScriptExport.Name));
+      Decl := Sender.UseRegProc(tbtstring(ScriptExport.Name));
       if Decl <> nil then begin
+        if Assigned(ScriptCompiler.FOnWarning) then begin
+          const WarningMessage = ScriptCompiler.IsObsoleteFunction(ScriptExport.Name);
+          if WarningMessage <> '' then
+            ScriptCompiler.TriggerWarning(ScriptExport.RequiredFilename,
+              Format('Line %d', [ScriptExport.RequiredLine]), 'Hint', WarningMessage);
+        end;
         if CompareText(ScriptExport.Decl, String(Sender.MakeDecl(Decl))) = 0 then
           ScriptExport.Exported := True
         else begin
@@ -304,7 +311,8 @@ var
 begin
   ScriptCompiler := Sender.ID;
 
-  if Assigned(ScriptCompiler.FOnWarning) then begin
+  if (Position <> InvalidVal) and { Handled by PSPascalCompilerOnBeforeOutput instead }
+     Assigned(ScriptCompiler.FOnWarning) then begin
     WarningMessage := ScriptCompiler.IsObsoleteFunction(String(Name));
     if WarningMessage <> '' then
       ScriptCompiler.TriggerWarning(Position, 'Hint', WarningMessage);
@@ -369,11 +377,17 @@ begin
   var FileLine := Line;
   if Assigned(FOnLineToLineInfo) then
     FOnLineToLineInfo(Line, Filename, FileLine);
+  TriggerWarning(Filename, Format('Line %d, Column %d', [FileLine, Col]), WarningType, WarningMessage, Line);
+end;
+
+procedure TScriptCompiler.TriggerWarning(const Filename, Location, WarningType, WarningMessage: String; const CodeLine: Integer);
+{ CodeLine is 0 for a warning about an entry instead of about [Code] }
+begin
   var Msg := '';
   if Filename <> '' then
     Msg := Msg + Filename + ', ';
-  Msg := Msg + Format('Line %d, Column %d: [%s] %s', [FileLine, Col, WarningType, WarningMessage]);
-  FOnWarning(Msg, Line);
+  Msg := Msg + Format('%s: [%s] %s', [Location, WarningType, WarningMessage]);
+  FOnWarning(Msg, CodeLine);
 end;
 
 procedure TScriptCompiler.AddExport(const Name, Decl: String; const AllowNamingAttribute, Required: Boolean; const RequiredFilename: String; const RequiredLine: LongInt);
