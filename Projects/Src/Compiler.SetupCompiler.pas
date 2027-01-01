@@ -2,7 +2,7 @@ unit Compiler.SetupCompiler;
 
 {
   Inno Setup
-  Copyright (C) 1997-2026 Jordan Russell
+  Copyright (C) 1997-2027 Jordan Russell
   Portions by Martijn Laan
   For conditions of distribution and use, see LICENSE.TXT.
 
@@ -7021,13 +7021,8 @@ begin
 
     WriteCompiledCodeText(CompiledCodeText);
     WriteCompiledCodeDebugInfo(CompiledCodeDebugInfo);
-  end else begin
+  end else
     CompiledCodeText := '';
-
-    { Check if there were references to [Code] functions despite there being
-      no [Code] section }
-    CodeCompiler.CheckExports();
-  end;
 end;
 
 procedure TSetupCompiler.AddBytesCompressedSoFar(const Value: Int64);

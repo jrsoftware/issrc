@@ -43,7 +43,6 @@ type
       constructor Create;
       destructor Destroy; override;
       procedure AddExport(const Name, Decl: String; const AllowNamingAttribute, Required: Boolean; const RequiredFilename: String; const RequiredLine: Integer);
-      function CheckExports: Boolean;
       function Compile(const ScriptText: String; var CompiledScriptText, CompiledScriptDebugInfo: tbtString): Boolean;
       property ExportCount: NativeInt read GetExportCount;
       function FunctionFound(const Name: String): Boolean;
@@ -429,29 +428,30 @@ begin
   Result := -1;
 end;
 
-function TScriptCompiler.CheckExports: Boolean;
-var
-  ScriptExport: TScriptExport;
-  Msg: String;
-begin
-  Result := True;
-  for var I := 0 to FExports.Count-1 do begin
-    ScriptExport := FExports[I];
-    if ScriptExport.Required and not ScriptExport.Exported then begin
-      if Assigned(FOnError) then begin
-        if FunctionFound(ScriptExport.Name) then
-          Msg := Format('Required function or procedure ''%s'' found but not with a compatible prototype', [ScriptExport.Name])
-        else
-          Msg := Format('Required function or procedure ''%s'' not found', [ScriptExport.Name]);
-        FOnError(Msg, ScriptExport.RequiredFilename, ScriptExport.RequiredLine);
+function TScriptCompiler.Compile(const ScriptText: String; var CompiledScriptText, CompiledScriptDebugInfo: tbtString): Boolean;
+
+  function CheckExports: Boolean;
+  var
+    ScriptExport: TScriptExport;
+    Msg: String;
+  begin
+    Result := True;
+    for var I := 0 to FExports.Count-1 do begin
+      ScriptExport := FExports[I];
+      if ScriptExport.Required and not ScriptExport.Exported then begin
+        if Assigned(FOnError) then begin
+          if FunctionFound(ScriptExport.Name) then
+            Msg := Format('Required function or procedure ''%s'' found but not with a compatible prototype', [ScriptExport.Name])
+          else
+            Msg := Format('Required function or procedure ''%s'' not found', [ScriptExport.Name]);
+          FOnError(Msg, ScriptExport.RequiredFilename, ScriptExport.RequiredLine);
+        end;
+        Result := False;
+        Exit;
       end;
-      Result := False;
-      Exit;
     end;
   end;
-end;
 
-function TScriptCompiler.Compile(const ScriptText: String; var CompiledScriptText, CompiledScriptDebugInfo: tbtString): Boolean;
 var
   PSPascalCompiler: TPSPascalCompiler;
   L, Line, Col: LongInt;
